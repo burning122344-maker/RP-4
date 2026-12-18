@@ -1,0 +1,3576 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RP ARENA — 디스코드 실시간 1:1 PVP (역할 고정·1분 턴 타이머 v13)</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #181b24;
+    --panel-2: #202430;
+    --border: #2e3446;
+    --text: #eef1f8;
+    --muted: #98a2b8;
+    --accent: #e63946;
+    --accent-2: #4ea8de;
+    --gold: #f4b942;
+    --green: #38b000;
+    --purple: #9d4edd;
+    --danger: #ff4d6d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: radial-gradient(circle at top, #1b1f2e 0%, #0d0f15 65%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    background: rgba(24,27,36,0.92);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(8px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: 0.04em;
+  }
+  .brand span.badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.68rem;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  nav.tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  nav.tabs button {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.15s;
+  }
+  nav.tabs button:hover { color: var(--text); background: var(--panel-2); }
+  nav.tabs button.active {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 22px 18px 48px;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .card h2 {
+    font-size: 1.15rem;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h3 {
+    font-size: 0.98rem;
+    margin-bottom: 10px;
+    color: var(--muted);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+  label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
+  input[type="text"], input[type="url"], input[type="number"], select, textarea {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent-2);
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s, background 0.15s;
+    color: #fff;
+    background: var(--accent-2);
+  }
+  .btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); }
+  .btn-secondary { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+  .btn-gold { background: var(--gold); color: #161820; }
+  .btn-green { background: var(--green); }
+  .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row-nowrap { display: flex; gap: 10px; align-items: center; }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  .tier-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+  .tier-S { background: #ff4d6d; color: #fff; }
+  .tier-A { background: #f4b942; color: #15171e; }
+  .tier-B { background: #4ea8de; color: #fff; }
+  .tier-C { background: #38b000; color: #fff; }
+  .tier-D { background: #6c757d; color: #fff; }
+
+  /* 1:1 Avatar */
+  .avatar-1x1 {
+    width: 112px;
+    height: 112px;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    background: #10131a;
+    flex-shrink: 0;
+  }
+  .avatar-1x1.lg { width: 150px; height: 150px; border-width: 3px; }
+  .avatar-1x1.sm { width: 64px; height: 64px; border-radius: 10px; }
+
+  /* Character list */
+  .char-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .char-card .meta { flex: 1; min-width: 0; }
+  .char-card .name { font-weight: 800; font-size: 1rem; margin-bottom: 2px; word-break: keep-all; }
+  .char-card .source { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+  .stat-mini { display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.76rem; color: #cfd6e6; margin-bottom: 8px; }
+  .stat-mini span { background: #141720; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); }
+
+  /* Wiki parse box */
+  .wiki-box {
+    background: linear-gradient(135deg, rgba(78,168,222,0.12), rgba(157,78,221,0.12));
+    border: 1px solid rgba(78,168,222,0.4);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .parse-status {
+    margin-top: 8px;
+    font-size: 0.84rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(15,17,23,0.65);
+    border: 1px solid var(--border);
+    display: none;
+  }
+  .parse-status.show { display: block; }
+  .parse-status.ok { border-color: var(--green); color: #8be263; }
+  .parse-status.warn { border-color: var(--gold); color: #ffd97d; }
+  .parse-status.err { border-color: var(--danger); color: #ff8fa3; }
+
+  /* Arena */
+  .arena-stage {
+    position: relative;
+    background: radial-gradient(circle at 50% 35%, #24293d 0%, #12151f 75%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .arena-stage.shake { animation: arenaShake 0.35s ease; }
+  @keyframes arenaShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(8px, -4px); }
+    60% { transform: translate(-6px, -3px); }
+    80% { transform: translate(6px, 3px); }
+  }
+  .fighters {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+  @media (max-width: 720px) {
+    .fighters { grid-template-columns: 1fr; text-align: center; }
+  }
+  .fighter-box {
+    background: rgba(24,27,36,0.85);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    position: relative;
+    transition: transform 0.18s ease, box-shadow 0.2s ease;
+  }
+  .fighter-box.active-turn {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(244,185,66,0.22);
+  }
+  .fighter-box.lunge-right { transform: translateX(32px) scale(1.04); }
+  .fighter-box.lunge-left { transform: translateX(-32px) scale(1.04); }
+  .fighter-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .bar-wrap { margin-bottom: 8px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; margin-bottom: 3px; }
+  .bar {
+    width: 100%;
+    height: 12px;
+    background: #0e1016;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.35s ease;
+  }
+  .hp-fill { background: linear-gradient(90deg, #e63946, #ff6b6b); }
+  .mp-fill { background: linear-gradient(90deg, #3a86ff, #72efdd); }
+  .vs-badge {
+    font-weight: 900;
+    font-size: 1.4rem;
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(244,185,66,0.45);
+    text-align: center;
+  }
+  .floating-dmg {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2rem;
+    font-weight: 900;
+    pointer-events: none;
+    text-shadow: 0 3px 12px rgba(0,0,0,0.85);
+    animation: floatUp 0.95s ease forwards;
+    z-index: 15;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+    40% { opacity: 1; transform: translate(-50%, -26px) scale(1.18); }
+    100% { opacity: 0; transform: translate(-50%, -60px) scale(1); }
+  }
+  .cutin-banner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10,12,18,0.62);
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .cutin-banner.show { opacity: 1; }
+  .cutin-text {
+    background: linear-gradient(90deg, transparent, rgba(230,57,70,0.95), transparent);
+    width: 100%;
+    text-align: center;
+    padding: 18px 24px;
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+  }
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 640px) { .skills-grid { grid-template-columns: 1fr; } }
+  .skill-btn {
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .skill-btn:hover:not(:disabled) {
+    border-color: var(--accent-2);
+    background: #272c3b;
+    transform: translateY(-1px);
+  }
+  .skill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .skill-btn .s-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.94rem; margin-bottom: 3px; }
+  .skill-btn .s-desc { font-size: 0.78rem; color: var(--muted); }
+  .battle-log {
+    background: #101218;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    max-height: 240px;
+    overflow-y: auto;
+    font-size: 0.88rem;
+  }
+  .log-entry {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(46,52,70,0.5);
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-entry.crit { color: #ffd166; font-weight: 700; }
+  .log-entry.sys { color: #72efdd; }
+  .log-entry.ko { color: #ff4d6d; font-weight: 800; }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1f2432;
+    border: 1px solid var(--accent-2);
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    z-index: 99;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    display: none;
+  }
+  .toast.show { display: block; }
+  .skill-edit-row {
+    background: #141720;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .code-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.25rem;
+    letter-spacing: 0.14em;
+    font-weight: 800;
+    color: var(--gold);
+    background: #10131a;
+    border: 1px dashed var(--gold);
+    padding: 8px 14px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+
+  /* Limbus Company Coin & Clash & Sanity UI */
+  .sanity-wrap { margin-bottom: 8px; }
+  .mp-fill.sanity-pos { background: linear-gradient(90deg, #38b000, #80ed99); }
+  .mp-fill.sanity-neg { background: linear-gradient(90deg, #9d4edd, #ff4d6d); }
+  .mp-fill.sanity-neu { background: linear-gradient(90deg, #4ea8de, #90e0ef); }
+  .coin-row { display: inline-flex; gap: 5px; align-items: center; margin-left: 6px; vertical-align: middle; }
+  .coin-pip {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    font-size: 0.68rem; font-weight: 900; border: 1.5px solid #ffd166;
+    background: radial-gradient(circle at 35% 30%, #ffe699, #d49b1a); color: #1a1200;
+  }
+  .coin-pip.minus {
+    border-color: #ff758f;
+    background: radial-gradient(circle at 35% 30%, #ff8fa3, #800f2f); color: #fff;
+  }
+  .coin-pip.broken {
+    opacity: 0.28; filter: grayscale(1); text-decoration: line-through;
+    border-style: dashed;
+  }
+  .clash-box {
+    background: rgba(16, 19, 28, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .clash-status-line {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; font-size: 0.86rem; font-weight: 700;
+  }
+  .clash-round-log {
+    margin-top: 8px; font-size: 0.8rem; color: #d8dfee;
+    background: rgba(24, 27, 36, 0.85); border-radius: 8px; padding: 8px 10px;
+    border: 1px solid rgba(46, 52, 70, 0.7); max-height: 120px; overflow-y: auto;
+  }
+
+
+  /* 합(合) 충돌 & 코인 파괴 애니메이션 */
+  .clash-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 209, 102, 0.22), rgba(10, 12, 18, 0.78));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    padding: 16px;
+    text-align: center;
+  }
+  .clash-overlay.show { opacity: 1; }
+  .clash-duel-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-bottom: 10px;
+  }
+  .clash-combatant {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: rgba(24, 27, 36, 0.92);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 10px 14px;
+    min-width: 120px;
+    box-shadow: 0 0 20px rgba(244, 185, 66, 0.35);
+  }
+  .clash-combatant.clash-win {
+    border-color: #80ed99;
+    box-shadow: 0 0 24px rgba(128, 237, 153, 0.6);
+    transform: scale(1.06);
+  }
+  .clash-combatant.clash-lose {
+    border-color: var(--danger);
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  .clash-spark {
+    font-size: 1.9rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 16px #ff9f1c, 0 0 30px #e63946;
+    animation: clashPulse 0.32s ease-in-out infinite alternate;
+  }
+  @keyframes clashPulse {
+    0% { transform: scale(0.92) rotate(-6deg); }
+    100% { transform: scale(1.18) rotate(6deg); }
+  }
+  .clash-banner-sub {
+    background: rgba(16, 19, 28, 0.94);
+    border: 1px solid var(--gold);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    max-width: 92%;
+  }
+  .fighter-box.clash-left-in { animation: clashLeftIn 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+  .fighter-box.clash-right-in { animation: clashRightIn 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes clashLeftIn {
+    0% { transform: translateX(0) scale(1); }
+    45% { transform: translateX(46px) scale(1.06); }
+    100% { transform: translateX(0) scale(1); }
+  }
+  @keyframes clashRightIn {
+    0% { transform: translateX(0) scale(1); }
+    45% { transform: translateX(-46px) scale(1.06); }
+    100% { transform: translateX(0) scale(1); }
+  }
+  .coin-shatter {
+    display: inline-block;
+    animation: coinShatterAnim 0.55s ease-out forwards;
+    color: var(--danger);
+    font-weight: 900;
+  }
+  @keyframes coinShatterAnim {
+    0% { transform: scale(1.4) rotate(0deg); opacity: 1; }
+    100% { transform: scale(0.5) rotate(35deg) translateY(12px); opacity: 0.35; }
+  }
+
+  /* 아레나 채팅 */
+  #arenaChat {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 80;
+    font-size: 0.9rem;
+  }
+  #arenaChat [hidden] { display: none; }
+  #chatToggle, #chatPanel { box-shadow: 0 8px 28px rgba(0,0,0,0.42); }
+  #chatToggle { border-radius: 24px; min-height: 44px; gap: 8px; }
+  #chatUnread {
+    background: white;
+    color: #b71e33;
+    padding: 2px 5px;
+    min-width: 20px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+  }
+  #chatPanel {
+    width: min(378px, calc(100vw - 32px));
+    height: min(468px, calc(100vh - 32px));
+    height: min(468px, calc(100dvh - 32px - env(safe-area-inset-bottom)));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid #3a4259;
+    border-radius: 14px;
+  }
+  .chat-top, .chat-tools, .chat-compose, .chat-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .chat-top { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  #chatTitle { font-size: 1rem; }
+  #chatStatus { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+  #chatStatus::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: var(--muted);
+    border-radius: 50%;
+    margin: 0 6px 1px 0;
+  }
+  #chatStatus[data-state="ready"]::before { background: #80ed99; }
+  #chatStatus[data-state="waiting"]::before { background: var(--gold); }
+  #chatTurn {
+    margin-left: auto;
+    flex: none;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  #chatClose { flex: none; padding: 7px; border-radius: 50%; }
+  #chatLog {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #10131a;
+    padding: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  #chatLog:empty { display: grid; place-items: center; }
+  #chatLog:empty::before {
+    content: attr(data-empty);
+    font-size: 0.84rem;
+    text-align: center;
+    color: var(--muted);
+    white-space: pre-line;
+  }
+  .chat-line { display: flex; flex-direction: column; align-items: flex-start; }
+  .chat-line + .chat-line { margin-top: 12px; }
+  .chat-line.mine { align-items: flex-end; }
+  .chat-meta { max-width: 100%; font-size: 0.76rem; color: var(--muted); }
+  .chat-meta b, #chatIdentity { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-meta time, #chatCount, #chatSend { flex-shrink: 0; }
+  #arenaChat [data-side="p1"] { color: #ff8898; }
+  #arenaChat [data-side="p2"] { color: #7fcafa; }
+  .chat-line p {
+    margin-top: 4px;
+    border-radius: 3px 11px 11px;
+    padding: 8px 11px;
+    max-width: 90%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--panel-2);
+  }
+  .chat-line.mine p { background: #263853; border-radius: 11px 3px 11px 11px; }
+  #chatForm { padding: 10px 12px 12px; border-top: 1px solid var(--border); }
+  .chat-tools { margin-bottom: 8px; font-size: 0.8rem; }
+  #chatSide { min-width: 0; width: auto; max-width: 75%; font-size: inherit; padding: 5px 8px; }
+  #chatIdentity { font-weight: 700; }
+  #chatCount { font-variant-numeric: tabular-nums; font-size: 0.74rem; color: var(--muted); }
+  .chat-compose { align-items: flex-end; }
+  #chatInput {
+    font: inherit;
+    line-height: 1.45;
+    min-height: 42px;
+    max-height: 108px;
+    resize: none;
+    padding: 9px 10px;
+  }
+  #chatInput:focus, #chatSide:focus { border-color: var(--accent-2); }
+  #chatSend { min-height: 42px; padding: 8px 14px; }
+  #chatHint { margin-top: 6px; font-size: 0.73rem; }
+  .toast { bottom: 76px; max-width: calc(100vw - 40px); pointer-events: none; }
+  #arenaChat:has(#chatPanel:not([hidden])) + .toast { top: 12px; bottom: auto; }
+  @media (max-width: 640px) {
+    #chatInput { min-width: 0; font-size: 16px; }
+    #chatToggle { padding: 9px 13px; }
+  }
+  @media (max-width: 360px) {
+    .chat-top { padding: 9px; gap: 5px; }
+    #chatStatus { font-size: 0.71rem; }
+    #chatTurn { font-size: 0.73rem; }
+  }
+  @media (max-height: 440px) {
+    .chat-top { padding: 6px 12px; }
+    #chatForm { padding: 6px 10px; }
+    #chatHint { display: none; }
+    #chatInput { max-height: 62px; }
+  }
+
+</style>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>RP ARENA</span>
+    <span class="badge">PVP v13 · P1/P2 LOCK · 60s TIMER</span>
+  </div>
+  <nav class="tabs" id="mainNav">
+    <button type="button" data-tab="arena" class="active">전투 아레나</button>
+    <button type="button" data-tab="chars">캐릭터 관리 &amp; 위키 등록</button>
+    <button type="button" data-tab="room">방 코드 / 원격 동기화</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ARENA VIEW -->
+  <section id="view-arena" class="view active">
+    <div class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 14px;">
+        <div>
+          <h2 style="margin-bottom: 4px;">1:1 실시간 전투 매치업</h2>
+          <div class="row" style="gap:8px; margin-top:4px;">
+            <span class="status-pill" id="overwhelmBadge" style="display:none; border-color:var(--gold); color:var(--gold);">⚡ 압도 판정</span>
+            <div class="hint" id="difficultyHint" style="margin:0;">캐릭터를 선택하면 티어 차이에 따른 난이도 보정 및 압도 판정이 자동 적용됩니다.</div>
+          </div>
+        </div>
+        <div class="row">
+          <span class="status-pill" id="roomBadge">모드: 로컬 PVP / AI 연습</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyLog">디스코드 RP 로그 복사</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnStartBattle">전투 시작 / 초기화</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div>
+          <label for="selectP1">내 캐릭터 (P1)</label>
+          <select id="selectP1"></select>
+        </div>
+        <div>
+          <label for="selectP2">상대 캐릭터 (P2)</label>
+          <select id="selectP2"></select>
+        </div>
+      </div>
+
+      <div class="arena-stage" id="arenaStage">
+        <div class="cutin-banner" id="cutinBanner">
+          <div class="cutin-text" id="cutinText">SKILL!</div>
+        </div>
+        <div class="clash-overlay" id="clashOverlay">
+          <div class="clash-duel-row">
+            <div class="clash-combatant" id="clashCardP1">
+              <span id="clashNameP1" style="font-weight:800; font-size:0.9rem;">P1</span>
+              <span id="clashSkillP1" style="font-size:0.76rem; color:var(--gold);">스킬</span>
+              <span id="clashCoinsP1" style="font-size:0.8rem;">● ●</span>
+            </div>
+            <div class="clash-spark" id="clashSpark">⚔️ CLASH!</div>
+            <div class="clash-combatant" id="clashCardP2">
+              <span id="clashNameP2" style="font-weight:800; font-size:0.9rem;">P2</span>
+              <span id="clashSkillP2" style="font-size:0.76rem; color:var(--gold);">스킬</span>
+              <span id="clashCoinsP2" style="font-size:0.8rem;">● ●</span>
+            </div>
+          </div>
+          <div class="clash-banner-sub" id="clashOverlayMsg">합(合) 충돌 중!</div>
+        </div>
+        <div class="fighters">
+          <div class="fighter-box" id="boxP1">
+            <div class="fighter-head">
+              <img id="imgP1" class="avatar-1x1 lg" alt="P1 프사">
+              <div style="flex:1; min-width:0;">
+                <div class="row" style="gap:6px; margin-bottom:4px;">
+                  <span class="tier-badge tier-S" id="tierP1">S</span>
+                  <strong id="nameP1" style="font-size:1.15rem;">베르길리우스</strong>
+                </div>
+                <div class="hint" id="srcP1" style="margin:0;">Project Moon</div>
+              </div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-label"><span>HP</span><span id="hpTextP1">160 / 160</span></div>
+              <div class="bar"><div class="bar-fill hp-fill" id="hpBarP1" style="width:100%;"></div></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-label"><span>MP (기력)</span><span id="mpTextP1">80 / 80</span></div>
+              <div class="bar"><div class="bar-fill mp-fill" id="mpBarP1" style="width:100%;"></div></div>
+            </div>
+            <div class="bar-wrap sanity-wrap">
+              <div class="bar-label"><span>정신력 (SANITY)</span><span id="spTextP1">0 (-45~+45)</span></div>
+              <div class="bar"><div class="bar-fill mp-fill sanity-neu" id="spBarP1" style="width:50%;"></div></div>
+            </div>
+          </div>
+
+          <div class="vs-badge">
+            VS
+            <div id="turnIndicator" style="font-size:0.75rem; color:var(--muted); margin-top:4px;">준비 중</div>
+            <div id="turnTimerWrap" style="margin-top:8px; display:none;">
+              <div id="turnTimerText" style="font-size:1.1rem; font-weight:900; color:var(--gold); text-shadow:none;">60초</div>
+              <div style="width:84px; height:6px; background:#0e1016; border:1px solid var(--border); border-radius:999px; overflow:hidden; margin:4px auto 0;">
+                <div id="turnTimerBar" style="width:100%; height:100%; background:linear-gradient(90deg, var(--green), var(--gold)); transition:width 0.25s linear;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fighter-box" id="boxP2">
+            <div class="fighter-head">
+              <img id="imgP2" class="avatar-1x1 lg" alt="P2 프사">
+              <div style="flex:1; min-width:0;">
+                <div class="row" style="gap:6px; margin-bottom:4px;">
+                  <span class="tier-badge tier-B" id="tierP2">B</span>
+                  <strong id="nameP2" style="font-size:1.15rem;">자캐 기사</strong>
+                </div>
+                <div class="hint" id="srcP2" style="margin:0;">오리지널</div>
+              </div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-label"><span>HP</span><span id="hpTextP2">120 / 120</span></div>
+              <div class="bar"><div class="bar-fill hp-fill" id="hpBarP2" style="width:100%;"></div></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-label"><span>MP (기력)</span><span id="mpTextP2">60 / 60</span></div>
+              <div class="bar"><div class="bar-fill mp-fill" id="mpBarP2" style="width:100%;"></div></div>
+            </div>
+            <div class="bar-wrap sanity-wrap">
+              <div class="bar-label"><span>정신력 (SANITY)</span><span id="spTextP2">0 (-45~+45)</span></div>
+              <div class="bar"><div class="bar-fill mp-fill sanity-neu" id="spBarP2" style="width:50%;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3 id="actionTitle">행동 선택</h3>
+          <div id="clashPendingBanner" style="display:none; background:rgba(244,185,66,0.14); border:1px solid var(--gold); border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:0.84rem;"></div>
+          <div class="skills-grid" id="skillsGrid"></div>
+          <div class="row" style="margin-top:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnDefend">방어 / 기력 회복 (+20 MP)</button>
+            <button type="button" class="btn btn-gold btn-sm" id="btnAutoP2">AI 자동 턴 (P2)</button>
+          </div>
+        </div>
+        <div>
+          <h3>전투 로그 &amp; 합(合) 판정</h3>
+          <div class="clash-box" id="clashPanel">
+            <div class="clash-status-line">
+              <span id="clashSummaryLabel">대기 중 — 양측 스킬 선택 시 합(合)이 진행됩니다</span>
+              <span id="clashProbLabel" style="color:var(--gold);"></span>
+            </div>
+            <div class="clash-round-log" id="clashRoundDetail">스킬을 선택하면 최소~최대 위력 범위, 정신력 기반 코인 토스, 코인 파괴 및 스킬 파괴 후 공격 결과가 표시됩니다.</div>
+          </div>
+          <div class="battle-log" id="battleLog"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHARACTER MANAGER & WIKI PARSER -->
+  <section id="view-chars" class="view">
+    <div class="wiki-box">
+      <h2 style="margin-bottom:6px;">위키 페이지 파일 업로드 &amp; 전문 자동 분석</h2>
+      <p class="hint" style="margin-bottom:10px;">
+        브라우저 보안(CORS) 문제 없이 <b>위키 본문 전체를 글자 하나까지 100% 분석</b>할 수 있도록, 저장한 위키 파일(<code>.html</code>, <code>.htm</code>, <code>.txt</code>)을 직접 업로드하는 방식입니다.
+      </p>
+
+      <div style="background:rgba(15,17,23,0.72); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:12px; font-size:0.84rem;">
+        <div style="font-weight:800; color:var(--gold); margin-bottom:6px;">📥 위키 사이트 파일 다운로드 방법</div>
+        <div style="font-weight:700; color:#8be9fd; margin:6px 0 4px;">💻 PC (Chrome / Edge / Safari 등)</div>
+        <ol style="margin-left:18px; color:#d8dfee; line-height:1.65;">
+          <li>원하는 캐릭터의 위키 페이지(나무위키, 위키피디아, wiki.gg, Fandom 등)를 브라우저로 엽니다.</li>
+          <li>키보드에서 <code>Ctrl + S</code> (Mac은 <code>Cmd + S</code>)를 누릅니다.</li>
+          <li>파일 형식에서 <b>「웹페이지, HTML만 (*.html, *.htm)」</b>을 선택하고 저장합니다. <span style="color:var(--muted);">(※ 「웹페이지, 전체」로 저장해도 됩니다)</span></li>
+          <li>아래 <b>위키 파일 선택</b> 버튼을 눌러 방금 저장한 <code>.html</code> 파일을 올리면 자동으로 전체 본문을 분석합니다!</li>
+        </ol>
+        <div style="font-weight:700; color:#a9e34b; margin:10px 0 4px;">📱 모바일 (Android / iPhone)</div>
+        <ul style="margin-left:18px; color:#d8dfee; line-height:1.65;">
+          <li><b>안드로이드 (Chrome):</b> 위키 페이지 우측 상단 <b>⋮ (메뉴)</b> → <b>다운로드 아이콘(⬇)</b>을 눌러 페이지를 저장합니다.</li>
+          <li><b>아이폰 / 아이패드 (Safari):</b> 하단 <b>공유(↑) 버튼</b> → <b>「파일에 저장」</b> 또는 <b>「옵션 → 웹 아카이브」</b>로 저장합니다. <span style="color:var(--muted);">(※ HTML 저장이 안 되는 앱 브라우저는 Safari나 Chrome으로 열어 저장하세요)</span></li>
+          <li><b>가장 간편한 대체 방법:</b> 위키 본문을 <b>전체 선택 → 복사</b>해 메모장 앱에 <code>.txt</code> 파일로 저장한 뒤, 아래 <b>위키 파일 선택</b>에서 올려도 동일하게 100% 분석됩니다!</li>
+        </ul>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+        <input type="file" id="wikiFileInput" accept=".html,.htm,.txt,.mhtml,text/html,text/plain" style="flex:1; min-width:220px; background:var(--panel-2); border:1px dashed var(--accent-2); padding:10px; border-radius:8px; color:var(--text);">
+        <button type="button" class="btn btn-primary" id="btnParseWikiFile" style="white-space:nowrap;">업로드 파일 분석</button>
+      </div>
+
+      <details style="margin-top:6px;">
+        <summary style="cursor:pointer; font-size:0.82rem; color:var(--muted); font-weight:600;">(선택) 링크만으로 빠른 해석하기 / 빠른 테스트</summary>
+        <div style="margin-top:8px;">
+          <div class="row-nowrap">
+            <input type="url" id="wikiUrlInput" placeholder="예: https://namu.wiki/w/베르길리우스(Project Moon 세계관)">
+            <button type="button" class="btn btn-secondary" id="btnParseWiki" style="white-space:nowrap;">링크 해석</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <span class="hint" style="margin:0;">빠른 테스트:</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-wiki="https://namu.wiki/w/%EB%B2%A0%EB%A5%B4%EA%B8%B8%EB%A6%AC%EC%9A%B0%EC%8A%A4(Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80)">베르길리우스</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-wiki="https://limbuscompany.wiki.gg/wiki/Vergilius">Vergilius</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-quick-wiki="https://namu.wiki/w/%EB%A1%A4%EB%9E%91(Library%20of%20Ruina)">롤랑</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="parse-status" id="parseStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">캐릭터 등록 / 편집</h2>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div>
+          <label for="charName">캐릭터 이름 *</label>
+          <input type="text" id="charName" placeholder="예: 베르길리우스">
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="charSource">작품 / 출처</label>
+              <input type="text" id="charSource" placeholder="예: Project Moon / 림버스 컴퍼니">
+            </div>
+            <div>
+              <label for="charTier">전투 티어 (난이도)</label>
+              <select id="charTier">
+                <option value="S">S티어 (최강자급 / 보스)</option>
+                <option value="A">A티어 (상급 강자)</option>
+                <option value="B" selected>B티어 (표준 밸런스)</option>
+                <option value="C">C티어 (입문/경량)</option>
+                <option value="D">D티어 (일상/약체)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px; grid-template-columns: repeat(4, minmax(0, 1fr));">
+            <div>
+              <label for="charHp">최대 HP</label>
+              <input type="number" id="charHp" value="120" min="30" max="999999">
+            </div>
+            <div>
+              <label for="charMp">최대 MP</label>
+              <input type="number" id="charMp" value="60" min="10" max="999999">
+            </div>
+            <div>
+              <label for="charAtk">공격력 (ATK)</label>
+              <input type="number" id="charAtk" value="22" min="1" max="999999">
+            </div>
+            <div>
+              <label for="charDef">방어력 (DEF)</label>
+              <input type="number" id="charDef" value="12" min="0" max="999999">
+            </div>
+          </div>
+        </div>
+        <div>
+          <label>1:1 프로필 사진 (파일 업로드 또는 URL)</label>
+          <div class="row" style="align-items:flex-start;">
+            <img id="previewAvatar" class="avatar-1x1" alt="프사 미리보기">
+            <div style="flex:1; min-width:180px;">
+              <input type="file" id="avatarFile" accept="image/*" style="margin-bottom:8px; font-size:0.82rem;">
+              <input type="url" id="avatarUrl" placeholder="이미지 URL 직접 입력 (선택)">
+              <div class="hint">업로드 시 자동으로 1:1 정사각형으로 크롭됩니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:10px;">스킬 목록 (4개) <span style="font-size:0.78rem; font-weight:600; color:var(--accent-2);">· 첫 번째 숫자 = 공격 위력 배율(ATK × 배율), 두 번째 숫자 = 소모 MP</span></h3>
+      <div class="grid-2" id="skillInputs"></div>
+
+      <div class="row" style="margin-top:12px;">
+        <button type="button" class="btn btn-green" id="btnSaveChar">캐릭터 저장 / 등록</button>
+        <button type="button" class="btn btn-secondary" id="btnResetForm">입력 초기화</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>등록된 캐릭터 목록 (<span id="charCount">0</span>)</h2>
+      <div class="grid-2" id="charList"></div>
+    </div>
+  </section>
+
+  <!-- ROOM SYNC VIEW -->
+  <section id="view-room" class="view">
+    <div class="card">
+      <h2>방 코드 기반 원격 PVP 동기화</h2>
+      <p class="hint" style="margin-bottom:14px;">
+        디스코드로 RP하는 상대방과 <b>같은 6자리 방 코드</b>로 입장하면, <b>서로 다른 기기/네트워크(PC·모바일)에서도 실시간 1:1 턴제 전투</b>가 즉시 동기화되며, <b>P1 = 방을 연 사람(호스트), P2 = 방에 들어온 사람(게스트)</b>으로 역할이 고정되고 <b>턴당 1분(60초)</b>이 주어집니다. 오른쪽 아래 <b>채팅</b>에서 턴과 관계없이 대화할 수 있습니다. (WebRTC P2P 직접 연결 · 같은 브라우저 탭에서도 동시 작동)
+      </p>
+      <div id="netStatusBar" style="background:rgba(15,17,23,0.78); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span id="netStatusText" style="font-size:0.86rem; font-weight:700; color:var(--muted);">⚪ 오프라인 / 로컬 모드 (방 생성 또는 참가 시 실시간 연결)</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnLeaveRoom" style="display:none;">방 나가기</button>
+      </div>
+      <div class="grid-2">
+        <div style="background:var(--panel-2); padding:16px; border-radius:12px; border:1px solid var(--border);">
+          <h3>호스트 (방 만들기 · P1 조작)</h3>
+          <div class="code-box" id="hostRoomCode">------</div>
+          <div class="hint" style="margin-top:8px;">내 캐릭터(P1)는 아레나 탭에서 선택한 캐릭터로 자동 전송됩니다.</div>
+          <div class="row" style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="btnCreateRoom">실시간 방 만들기</button>
+            <button type="button" class="btn btn-secondary" id="btnCopyRoomCode">코드 복사</button>
+          </div>
+        </div>
+        <div style="background:var(--panel-2); padding:16px; border-radius:12px; border:1px solid var(--border);">
+          <h3>게스트 (방 참가 · P2 조작)</h3>
+          <input type="text" id="joinRoomInput" placeholder="6자리 방 코드 입력" maxlength="6" style="text-transform:uppercase; margin-bottom:10px;">
+          <div class="hint" style="margin-bottom:10px;">참가 시 내 캐릭터(P1 선택 슬롯)가 상대방 화면의 P2로 자동 전송됩니다.</div>
+          <button type="button" class="btn btn-green" id="btnJoinRoom">실시간 방 참가</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>디스코드용 턴 동기화 스냅샷</h2>
+      <p class="hint" style="margin-bottom:10px;">서로 다른 기기/네트워크에서 플레이할 때는 이 코드를 상대방에게 DM이나 RP 채널로 보내면 HP/MP/턴이 즉시 동기화됩니다.</p>
+      <div class="row" style="margin-bottom:10px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnExportState">현재 전투 상태 코드 복사</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnImportState">코드 붙여넣어 불러오기</button>
+      </div>
+      <textarea id="stateCodeArea" placeholder="여기에 동기화 코드가 표시되거나 붙여넣으세요..."></textarea>
+    </div>
+  </section>
+</main>
+
+<!-- 전투와 독립적으로 열고 닫을 수 있는 방 채팅 -->
+<aside id="arenaChat" aria-label="아레나 채팅">
+  <button id="chatToggle" type="button" class="btn btn-primary" aria-expanded="false" aria-controls="chatPanel">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M20.5 14.5a3 3 0 0 1-3 3H10L4 21v-4.7a3 3 0 0 1-1-2.3V6.5a3 3 0 0 1 3-3h11.5a3 3 0 0 1 3 3z"/>
+      <path d="M8 9h8M8 12.5h5"/>
+    </svg>
+    채팅 <span id="chatUnread" aria-live="polite" hidden></span>
+  </button>
+  <section id="chatPanel" aria-labelledby="chatTitle" hidden>
+    <div class="chat-top">
+      <div>
+        <h2 id="chatTitle">아레나 채팅</h2>
+        <div id="chatStatus" role="status"></div>
+      </div>
+      <span id="chatTurn" hidden></span>
+      <button id="chatClose" type="button" class="btn btn-secondary" aria-label="채팅 닫기">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M5 15 15 5"/></svg>
+      </button>
+    </div>
+    <div id="chatLog" role="log" aria-label="채팅 내역" aria-live="polite" tabindex="0"></div>
+    <form id="chatForm">
+      <div class="chat-tools">
+        <select id="chatSide" aria-label="말할 캐릭터">
+          <option value="p1">P1</option><option value="p2">P2</option>
+        </select>
+        <span id="chatIdentity" hidden></span>
+        <span id="chatCount">0 / 2000</span>
+      </div>
+      <div class="chat-compose">
+        <textarea id="chatInput" rows="1" maxlength="2000" placeholder="메시지 입력" aria-label="채팅 메시지" aria-describedby="chatHint"></textarea>
+        <button id="chatSend" class="btn btn-primary" type="submit" disabled>전송</button>
+      </div>
+      <p id="chatHint" class="hint">Enter로 전송 · Shift + Enter로 줄바꿈</p>
+    </form>
+  </section>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  // ====== 유틸리티 & 기본 아바타 SVG ======
+  function makeAvatarSvg(label, bg1, bg2) {
+    const text = (label || "?").slice(0, 2).toUpperCase();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/>
+      </linearGradient></defs>
+      <rect width="256" height="256" fill="url(#g)"/>
+      <circle cx="128" cy="128" r="96" fill="rgba(0,0,0,0.22)" stroke="rgba(255,255,255,0.25)" stroke-width="4"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-size="82" font-weight="800" font-family="sans-serif">${text}</text>
+    </svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function playHitSound(isCrit) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isCrit ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(isCrit ? 220 : 150, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + (isCrit ? 0.24 : 0.14));
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isCrit ? 0.25 : 0.15));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (isCrit ? 0.26 : 0.16));
+    } catch (e) {}
+  }
+
+  // ====== 티어 체계(GOD/COSMIC/S/A/B/C/D), 극단 스탯 스케일링 & 압도 판정 ======
+  const TIER_POWER = { GOD: 7, COSMIC: 6.4, S: 5, A: 4, B: 3, C: 2, D: 1 };
+
+  // 프문 세계관(Library of Ruina / Limbus Company) 고증 계급 보정
+  function getLorePowerBonus(charObj) {
+    if (!charObj) return 0;
+    const blob = ((charObj.name || "") + " " + (charObj.source || "")).toLowerCase();
+    // 조율자(Arbiter) 및 머리(The Head) 집행자/발톱은 특색 이상급 고증
+    if (/(조율자|arbiter|비나|binah|가리온|garion|머리|the head|발톱|claw)/.test(blob)) {
+      return 1.25;
+    }
+    // 특색 해결사(Color Fixer)
+    if (/(특색|color fixer|붉은 시선|검은 침묵|붉은 안개|푸른 잔향|보라 눈물)/.test(blob)) {
+      return 0.75;
+    }
+    return 0;
+  }
+
+  // 티어 배지 색상 CSS 추가
+  const extraTierStyle = document.createElement("style");
+  extraTierStyle.textContent = `
+    .tier-GOD { background: linear-gradient(90deg, #ffbe0b, #fb5607, #ff006e); color: #111; }
+    .tier-COSMIC { background: linear-gradient(90deg, #7209b7, #4361ee, #4cc9f0); color: #fff; }
+  `;
+  document.head.appendChild(extraTierStyle);
+
+  // 티어 셀렉트 옵션 보강
+  (function upgradeTierSelect() {
+    const sel = document.getElementById("charTier");
+    if (sel && !sel.querySelector('option[value="GOD"]')) {
+      sel.innerHTML = `
+        <option value="GOD">GOD티어 (신적 존재 · 네 자릿수 스탯)</option>
+        <option value="COSMIC">COSMIC티어 (우주적 존재 · 천~네 자릿수 스탯)</option>
+        <option value="S">S티어 (최강자급 / 특색 / 보스)</option>
+        <option value="A">A티어 (상급 강자)</option>
+        <option value="B" selected>B티어 (표준 밸런스)</option>
+        <option value="C">C티어 (입문/경량)</option>
+        <option value="D">D티어 (일상/약체)</option>
+      `;
+    }
+  })();
+
+  function getStrengthScore(c) {
+    if (!c) return 50;
+    const effTierPow = (TIER_POWER[c.tier] || 3) + getLorePowerBonus(c);
+    const tPow = Math.pow(1.85, effTierPow - 1) * 35;
+    const atkVal = (Number(c.atk) || 20) * 1.5;
+    const defVal = (Number(c.def) || 10) * 1.3;
+    const hpVal = (Number(c.hp) || 120) * 0.25;
+    const maxSkPow = Math.max(1.0, ...((c.skills || []).map(s => Number(s.power) || 1.0)));
+    return Math.round(tPow + atkVal + defVal + hpVal + (maxSkPow - 1.0) * 20);
+  }
+
+  function getMatchupProfile(attacker, defender) {
+    const attScore = getStrengthScore(attacker);
+    const defScore = getStrengthScore(defender);
+    const ratio = attScore / Math.max(1, defScore);
+    const attEff = (TIER_POWER[attacker.tier] || 3) + getLorePowerBonus(attacker);
+    const defEff = (TIER_POWER[defender.tier] || 3) + getLorePowerBonus(defender);
+    const tierGap = attEff - defEff;
+
+    const overwhelms = tierGap >= 2 || ratio >= 1.45;
+    const isOverwhelmed = tierGap <= -2 || ratio <= 0.68;
+
+    let dodgeChance = 0.05;
+    if (overwhelms) {
+      dodgeChance = Math.min(0.92, 0.5 + Math.max(0, tierGap - 1) * 0.16 + Math.max(0, ratio - 1.45) * 0.12);
+    } else if (tierGap === 1 || ratio >= 1.18) {
+      dodgeChance = 0.22;
+    } else if (isOverwhelmed) {
+      dodgeChance = 0.02;
+    }
+
+    const dmgMult = Math.max(0.25, Math.min(5.0, 1 + (tierGap * 0.15) + ((ratio - 1) * 0.5)));
+    return { attScore, defScore, ratio, tierGap, overwhelms, isOverwhelmed, dodgeChance, dmgMult };
+  }
+
+  // 방어력(DEF)에 따른 피해 경감 계산 (철벽 방어자는 사이타마급 일격도 버텨냄)
+  function applyDefenseMitigation(rawDmg, attacker, defender) {
+    const def = Math.max(0, Number(defender.def) || 0);
+    const atk = Math.max(1, Number(attacker.atk) || 1);
+    // 방어력이 공격력보다 압도적으로 높으면 철벽 감쇄
+    const defRatio = def / Math.max(1, atk * 1.2);
+    if (defRatio >= 2.2) {
+      // 철벽 초월 방어: 대부분을 막아내고 최소한의 스치듯한 피해만 허용
+      return Math.max(1, Math.round(rawDmg * 0.08));
+    }
+    const reduction = def / (def + 65);
+    return Math.max(1, Math.round(rawDmg * (1 - Math.min(0.88, reduction))));
+  }
+
+  const TIER_DEFAULTS = {
+    GOD:    { hp: 4500, mp: 2200, atk: 1450, def: 1350, colors: ["#ffbe0b", "#3a0ca3"] },
+    COSMIC: { hp: 2400, mp: 1400, atk: 1120, def: 1050, colors: ["#4361ee", "#140f2d"] },
+    S:      { hp: 220,  mp: 110,  atk: 45,   def: 28,   colors: ["#9b1c26", "#2b1015"] },
+    A:      { hp: 155,  mp: 80,   atk: 28,   def: 18,   colors: ["#b07d18", "#2b210d"] },
+    B:      { hp: 120,  mp: 60,   atk: 22,   def: 12,   colors: ["#246a9c", "#112438"] },
+    C:      { hp: 95,   mp: 50,   atk: 16,   def: 8,    colors: ["#2a7a14", "#10280a"] },
+    D:      { hp: 75,   mp: 40,   atk: 11,   def: 5,    colors: ["#4e5563", "#1c2028"] }
+  };
+
+  // 나무위키/해외위키 주요 캐릭터 내장 해석 사전 (강함·특성에 따른 극단적 스탯 설계)
+  const WIKI_KNOWLEDGE = [
+    {
+      match: ["영왕", "soul king", "reio", "레이오", "블리치 영왕", "bleach soul king"],
+      data: {
+        name: "영왕 (Soul King / 레이오)",
+        source: "BLEACH / 세계의 쐐기(GOD)",
+        tier: "GOD",
+        hp: 7800,
+        mp: 4200,
+        atk: 3100,
+        def: 2950,
+        avatar: makeAvatarSvg("SK", "#ffd166", "#1d3557"),
+        skills: [
+          { name: "전지의 잔영", power: 1.2, mp: 0, desc: "미래와 인과의 파편이 스친 절대적 타격" },
+          { name: "삼계 경계의 권능", power: 1.8, mp: 280, desc: "현세·소울 소사이어티·웨코문도의 균형을 흔드는 일격" },
+          { name: "영압의 쐐기", power: 2.4, mp: 520, desc: "세계의 축을 지탱하는 방대한 영압을 응축해 방출한다" },
+          { name: "영왕의 섭리", power: 3.5, mp: 900, desc: "모든 차원의 이치를 관통하는 압도적인 권능" }
+        ]
+      }
+    },
+    {
+      match: ["조율자", "arbiter", "비나", "binah", "가리온", "garion"],
+      data: {
+        name: "조율자 (Arbiter / 머리)",
+        source: "Project Moon / Library of Ruina",
+        tier: "COSMIC",
+        hp: 680,
+        mp: 240,
+        atk: 118,
+        def: 112,
+        avatar: makeAvatarSvg("조율", "#5e2ced", "#180d36"),
+        skills: [
+          { name: "특이점 절단", power: 1.15, mp: 0, desc: "머리의 특이점 병기로 공간을 가르는 일격" },
+          { name: "요정의 속삭임", power: 1.65, mp: 22, desc: "대상의 방어와 기세를 무너뜨리는 파동" },
+          { name: "잠금과 해방", power: 2.05, mp: 36, desc: "특이점의 권능을 개방해 치명적 타격을 입힌다" },
+          { name: "머리의 심판", power: 2.65, mp: 55, desc: "조율자의 위엄으로 전장을 제압하는 극의" }
+        ]
+      }
+    },
+    {
+      match: ["사이타마", "saitama", "원펀맨", "one punch man", "대머리 망토"],
+      data: {
+        name: "사이타마 (대머리 망토)",
+        source: "원펀맨 / One Punch Man",
+        tier: "S",
+        hp: 360,
+        mp: 120,
+        atk: 420,
+        def: 260,
+        avatar: makeAvatarSvg("Saitama", "#f4b942", "#5c4309"),
+        skills: [
+          { name: "평범한 펀치", power: 1.0, mp: 0, desc: "힘을 거의 싣지 않은 보통의 주먹" },
+          { name: "연속 보통 펀치", power: 1.65, mp: 15, desc: "거침없이 쏟아지는 보통 펀치 연타" },
+          { name: "살의가 담긴 펀치", power: 2.4, mp: 28, desc: "진심이 살짝 스친 묵직한 일격" },
+          { name: "진심 펀치", power: 3.6, mp: 45, desc: "기압과 대기를 가르는 압도적인 진심의 일격" }
+        ]
+      }
+    },
+    {
+      match: ["메이플 스토리", "방어력", "철벽", "방패", "aegis", "juggernaut", "마푸리", "알베도", "오버로드"],
+      data: {
+        name: "철벽의 수호자 (초방어 특화)",
+        source: "고방어 아키타입 / 위키 자동 해석",
+        tier: "A",
+        hp: 680,
+        mp: 110,
+        atk: 26,
+        def: 520,
+        avatar: makeAvatarSvg("DEF", "#2b9348", "#0b2512"),
+        skills: [
+          { name: "방패 밀치기", power: 1.0, mp: 0, desc: "무거운 방패로 상대를 밀쳐낸다" },
+          { name: "절대 방어 태세", power: 1.2, mp: 12, desc: "방어 자세를 굳히며 반격을 준비한다" },
+          { name: "대지의 성벽", power: 1.45, mp: 20, desc: "대지의 무게를 실어 내려친다" },
+          { name: "난공불락의 역습", power: 1.85, mp: 32, desc: "버텨낸 충격을 응축해 되돌려준다" }
+        ]
+      }
+    },
+    {
+      match: ["원 어보브 올", "원어보브올", "one above all", "the one above all", "toaa", "전지전능", "omnipotent", "전능한 존재"],
+      data: {
+        name: "원 어보브 올 (The One Above All)",
+        source: "마블 코믹스 / 전지전능(GOD)",
+        tier: "GOD",
+        hp: 9999,
+        mp: 9999,
+        atk: 4500,
+        def: 4500,
+        avatar: makeAvatarSvg("TOAA", "#ffd166", "#2b0938"),
+        skills: [
+          { name: "전지전능의 시선", power: 1.25, mp: 0, desc: "모든 차원과 존재의 이치를 꿰뚫는 절대적 응시" },
+          { name: "창조와 소멸의 숨결", power: 1.85, mp: 350, desc: "다중우주의 섭리를 조율하며 거대한 파동을 일으킨다" },
+          { name: "무한 권능의 파장", power: 2.5, mp: 700, desc: "모든 방어와 장벽을 초월하는 절대적 권능" },
+          { name: "최고위의 섭리", power: 3.8, mp: 1200, desc: "마블 세계관 최상위 존재의 압도적인 일격" }
+        ]
+      }
+    },
+    {
+      match: ["아르세우스", "arceus", "창조신", "신적", "god", "azathoth", "아자토스"],
+      data: {
+        name: "창조의 신적 존재 (GOD)",
+        source: "신화 / 우주적 세계관",
+        tier: "GOD",
+        hp: 4800,
+        mp: 2400,
+        atk: 1620,
+        def: 1540,
+        avatar: makeAvatarSvg("GOD", "#ffbe0b", "#3a0ca3"),
+        skills: [
+          { name: "권능의 파동", power: 1.0, mp: 0, desc: "신격의 여파만으로도 공간을 뒤흔든다" },
+          { name: "천지 개벽", power: 1.5, mp: 180, desc: "대지와 하늘의 질서를 재편한다" },
+          { name: "심판의 광휘", power: 1.9, mp: 320, desc: "모든 존재를 꿰뚫는 신성한 섬광" },
+          { name: "종언의 섭리", power: 2.6, mp: 520, desc: "네 자릿수의 신력을 쏟아붓는 절대 권능" }
+        ]
+      }
+    },
+    {
+      match: ["안티 스파이럴", "anti spiral", "galactus", "갤럭투스", "우주적", "cosmic", "은하", "차원"],
+      data: {
+        name: "우주적 섭리 (COSMIC)",
+        source: "우주 스케일 세계관",
+        tier: "COSMIC",
+        hp: 2550,
+        mp: 1450,
+        atk: 1180,
+        def: 1120,
+        avatar: makeAvatarSvg("COS", "#4361ee", "#140f2d"),
+        skills: [
+          { name: "성운 타격", power: 1.0, mp: 0, desc: "성간 에너지를 응축한 일격" },
+          { name: "중력 붕괴", power: 1.45, mp: 140, desc: "초고밀도 중력으로 짓누른다" },
+          { name: "초신성 폭발", power: 1.85, mp: 240, desc: "항성 규모의 에너지를 방출한다" },
+          { name: "차원 붕괴", power: 2.4, mp: 380, desc: "시공간 자체를 비틀어 찢어버린다" }
+        ]
+      }
+    },
+    {
+      match: ["베르길리우스", "vergilius", "붉은 시선", "red gaze"],
+      data: {
+        name: "베르길리우스 (붉은 시선)",
+        source: "Project Moon / 림버스 컴퍼니",
+        tier: "S",
+        hp: 175,
+        mp: 90,
+        atk: 32,
+        avatar: makeAvatarSvg("붉은", "#8b0000", "#220505"),
+        skills: [
+          { name: "글라디우스 참격", power: 1.0, mp: 0, desc: "신뢰와 인내로 단련된 예리한 검격" },
+          { name: "망고의 형벌", power: 1.45, mp: 18, desc: "붉은 안광으로 적을 압도하며 연타를 가한다" },
+          { name: "붉은 시선의 선고", power: 1.75, mp: 28, desc: "강력한 위압감과 함께 치명적인 일격을 날린다" },
+          { name: "E.G.O 발현: 피로 물든 붉은 시선", power: 2.25, mp: 42, desc: "피의 갑옷과 검을 둘러 전장을 초토화한다" }
+        ]
+      }
+    },
+    {
+      match: ["롤랑", "roland", "검은 침묵", "black silence"],
+      data: {
+        name: "롤랑 (검은 침묵)",
+        source: "Project Moon / Library of Ruina",
+        tier: "S",
+        hp: 170,
+        mp: 95,
+        atk: 31,
+        avatar: makeAvatarSvg("침묵", "#2b2d42", "#0b0c12"),
+        skills: [
+          { name: "듀란달", power: 1.05, mp: 0, desc: "장갑에서 꺼낸 대검으로 묵직하게 벤다" },
+          { name: "크리스탈 아틀리에", power: 1.5, mp: 20, desc: "쌍검으로 공간을 가르는 고속 연격" },
+          { name: "바퀴의 산업", power: 1.7, mp: 26, desc: "대검과 철퇴를 연계한 묵직한 분쇄 타격" },
+          { name: "퓨리오소", power: 2.3, mp: 44, desc: "9종의 무기를 연속으로 쏟아붓는 극의" }
+        ]
+      }
+    },
+    {
+      match: ["단테", "dante"],
+      data: {
+        name: "단테 (수감자 관리자)",
+        source: "Project Moon / 림버스 컴퍼니",
+        tier: "C",
+        hp: 105,
+        mp: 70,
+        atk: 17,
+        avatar: makeAvatarSvg("단테", "#b5179e", "#2b0928"),
+        skills: [
+          { name: "지휘 지시", power: 0.95, mp: 0, desc: "수감자에게 짧은 공격 명령을 내린다" },
+          { name: "시간 되감기", power: 1.2, mp: 14, desc: "전황을 수습하고 작은 반격을 가한다" },
+          { name: "황금가지 공명", power: 1.55, mp: 24, desc: "일시적으로 강한 에너지를 방출한다" },
+          { name: "관리자의 각오", power: 1.8, mp: 32, desc: "위기 속에서 집중한 일격을 지시한다" }
+        ]
+      }
+    },
+    {
+      match: ["고죠", "gojo", "사토루"],
+      data: {
+        name: "고죠 사토루",
+        source: "주술회전",
+        tier: "S",
+        hp: 170,
+        mp: 100,
+        atk: 31,
+        avatar: makeAvatarSvg("고죠", "#0077b6", "#03045e"),
+        skills: [
+          { name: "무하한 타격", power: 1.0, mp: 0, desc: "술식을 두른 정밀한 체술 일격" },
+          { name: "술식 순전: 창", power: 1.5, mp: 20, desc: "인력을 폭발시켜 상대를 끌어당겨 타격" },
+          { name: "술식 반전: 혁", power: 1.75, mp: 28, desc: "강력한 척력으로 적을 날려버린다" },
+          { name: "허식: 자", power: 2.35, mp: 46, desc: "상상의 질량을 방출하는 필살기" }
+        ]
+      }
+    },
+    {
+      match: ["산즈", "sans", "샌즈"],
+      data: {
+        name: "샌즈",
+        source: "Undertale",
+        tier: "A",
+        hp: 90,
+        mp: 95,
+        atk: 29,
+        avatar: makeAvatarSvg("SZ", "#3a86ff", "#101828"),
+        skills: [
+          { name: "뼈다귀 투척", power: 1.05, mp: 0, desc: "가볍게 피하기 어려운 연속 뼈 공격" },
+          { name: "중력 조작", power: 1.4, mp: 16, desc: "상대를 벽에 내리꽂아 충격을 준다" },
+          { name: "푸른 뼈 연타", power: 1.65, mp: 24, desc: "움직이면 큰 피해를 입는 함정 공격" },
+          { name: "가스터 블래스터", power: 2.2, mp: 40, desc: "강력한 광선을 전방에 쏟아붓는다" }
+        ]
+      }
+    }
+  ];
+
+  // 기본 캐릭터 데이터
+  const DEFAULT_CHARS = [
+    WIKI_KNOWLEDGE[0].data,
+    {
+      id: "oc-knight",
+      name: "아르카디아의 기사 (자캐)",
+      source: "오리지널 RP",
+      tier: "B",
+      hp: 125,
+      mp: 65,
+      atk: 23,
+      avatar: makeAvatarSvg("기사", "#246a9c", "#112438"),
+      skills: [
+        { name: "검술 기본기", power: 1.0, mp: 0, desc: "안정적인 일격을 가한다" },
+        { name: "돌진 찌르기", power: 1.35, mp: 14, desc: "거리를 좁히며 빠르게 찌른다" },
+        { name: "방패 강타", power: 1.55, mp: 20, desc: "상대의 자세를 무너뜨리는 강타" },
+        { name: "성광의 맹세", power: 1.95, mp: 32, desc: "빛을 두른 검으로 강하게 베어낸다" }
+      ]
+    },
+    WIKI_KNOWLEDGE[1].data
+  ].map((c, idx) => ({ ...c, id: c.id || ("char-" + (idx + 1)) }));
+
+  // ====== 상태 관리 ======
+  let characters = [];
+  let battle = null;
+  let editingId = null;
+  let pendingAvatar = "";
+  let roomCode = null;
+  let bc = null;
+  let turnTimerInterval = null;
+  const TURN_LIMIT_SEC = 60;
+  let turnTimeLeft = TURN_LIMIT_SEC;
+
+  function canControlCurrentTurn() {
+    if (!battle || battle.over) return false;
+    if (myRole === "host") return battle.active === "p1";
+    if (myRole === "guest") return battle.active === "p2";
+    return true; // 로컬/AI 연습 모드에서는 자유 조작
+  }
+
+  function stopTurnTimer() {
+    if (turnTimerInterval) {
+      clearInterval(turnTimerInterval);
+      turnTimerInterval = null;
+    }
+    document.getElementById("chatTurn").hidden = true;
+    const wrap = document.getElementById("turnTimerWrap");
+    if (wrap) wrap.style.display = "none";
+  }
+
+  function updateTurnTimerUI() {
+    const wrap = document.getElementById("turnTimerWrap");
+    const txt = document.getElementById("turnTimerText");
+    const bar = document.getElementById("turnTimerBar");
+    if (!wrap || !txt || !bar) return;
+    if (!battle || battle.over) {
+      wrap.style.display = "none";
+      return;
+    }
+    const chatTurn = document.getElementById("chatTurn");
+    chatTurn.hidden = false;
+    chatTurn.textContent = battle.active.toUpperCase() + " 턴 · " + turnTimeLeft + "초";
+    chatTurn.style.color = turnTimeLeft <= 5 ? "var(--danger)" : turnTimeLeft <= 10 ? "var(--gold)" : "var(--muted)";
+    wrap.style.display = "block";
+    txt.textContent = `${Math.max(0, turnTimeLeft)}초`;
+    const pct = Math.max(0, Math.min(100, (turnTimeLeft / TURN_LIMIT_SEC) * 100));
+    bar.style.width = pct + "%";
+    if (turnTimeLeft <= 5) {
+      txt.style.color = "var(--danger)";
+      bar.style.background = "var(--danger)";
+    } else if (turnTimeLeft <= 10) {
+      txt.style.color = "var(--gold)";
+      bar.style.background = "var(--gold)";
+    } else {
+      txt.style.color = "var(--green)";
+      bar.style.background = "linear-gradient(90deg, var(--green), var(--gold))";
+    }
+  }
+
+  function startTurnTimer() {
+    stopTurnTimer();
+    if (!battle || battle.over) return;
+    const deadline = Date.now() + TURN_LIMIT_SEC * 1000;
+    turnTimeLeft = TURN_LIMIT_SEC;
+    updateTurnTimerUI();
+    turnTimerInterval = setInterval(() => {
+      if (!battle || battle.over) {
+        stopTurnTimer();
+        return;
+      }
+      turnTimeLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      updateTurnTimerUI();
+      if (turnTimeLeft <= 0) {
+        stopTurnTimer();
+        // 시간 초과 시: 온라인 방에서는 현재 턴 주인(또는 로컬 모드)만 자동 방어 처리 후 동기화
+        if (canControlCurrentTurn()) {
+          const side = battle.active;
+          const f = battle[side];
+          f.guard = true;
+          f.curMp = Math.min(f.mp, f.curMp + 20);
+          battle.logs.push({
+            text: `⏰ [턴 ${battle.turn}] 제한 시간(${TURN_LIMIT_SEC}초) 초과! ${f.name}이(가) 자동으로 방어 태세를 취하고 기력을 +20 회복했습니다.`,
+            cls: "sys"
+          });
+          battle.active = side === "p1" ? "p2" : "p1";
+          if (side === "p2") battle.turn += 1;
+          renderBattle();
+          pushRoomState();
+        }
+      }
+    }, 1000);
+  }
+
+  function loadChars() {
+    try {
+      const raw = localStorage.getItem("rp_arena_chars_v2");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          characters = parsed;
+          return;
+        }
+      }
+    } catch (e) {}
+    characters = JSON.parse(JSON.stringify(DEFAULT_CHARS));
+    saveChars();
+  }
+
+  function saveChars() {
+    try {
+      localStorage.setItem("rp_arena_chars_v2", JSON.stringify(characters));
+    } catch (e) {}
+  }
+
+  // ====== 탭 전환 ======
+  document.querySelectorAll("#mainNav button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-tab");
+      document.querySelectorAll("#mainNav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + target).classList.add("active");
+    });
+  });
+
+  // ====== 위키 링크 해석 엔진 (나무위키 + 해외 위키) ======
+  function extractTitleFromUrl(urlStr) {
+    let url;
+    try {
+      url = new URL(urlStr.trim());
+    } catch (e) {
+      return { raw: urlStr.trim(), title: urlStr.trim(), host: "" };
+    }
+    const host = url.hostname.toLowerCase();
+    let path = decodeURIComponent(url.pathname);
+    // /w/제목 (나무위키), /wiki/Title (wiki.gg, fandom, wikipedia)
+    path = path.replace(/^\/(w|wiki)\//i, "").replace(/\/+$/, "");
+    // 언더스코어를 공백으로
+    path = path.replace(/_/g, " ");
+    // 괄호 안의 분류/세계관 분리
+    let sourceHint = "";
+    const paren = path.match(/\(([^)]+)\)/);
+    if (paren) {
+      sourceHint = paren[1].trim();
+    }
+    let cleanTitle = path.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+    if (!cleanTitle) cleanTitle = path;
+    // wiki.gg 서브도메인을 작품 힌트로 활용
+    if (!sourceHint && host.includes("wiki.gg")) {
+      sourceHint = host.split(".wiki.gg")[0].replace(/-/g, " ");
+    } else if (!sourceHint && host.includes("fandom.com")) {
+      sourceHint = host.split(".fandom.com")[0].replace(/-/g, " ");
+    } else if (!sourceHint && host.includes("namu.wiki")) {
+      sourceHint = "나무위키 등록 캐릭터";
+    }
+    return { raw: urlStr.trim(), title: cleanTitle, fullTitle: path, sourceHint, host };
+  }
+
+  function hashSeed(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  }
+
+  // 위키 본문 길이·단어 밀도·문맥을 고려해 과장/과소평가를 방지하는 전투력 분석기
+  function analyzeCombatPowerFromCorpus(titleText, bodyText) {
+    const title = String(titleText || "").toLowerCase();
+    const body = String(bodyText || "").toLowerCase();
+    const full = `${title} ${body}`.trim();
+    const kLen = Math.max(1, body.length / 1000); // 1,000자 단위 정규화
+
+    function countMatches(str, re) {
+      const m = str.match(new RegExp(re.source, "gi"));
+      return m ? m.length : 0;
+    }
+
+    // 제목/개요(앞부분)는 높은 가중치, 본문 전체는 문서 길이로 정규화된 밀도 반영
+    const intro = body.slice(0, 1200);
+
+    const godRe = /(영왕|soul king|reio|레이오|창조신|조물주|절대신|one above all|azathoth|아자토스|전지전능|omnipotent|outer god|외신)/;
+    const cosmicRe = /(유하바하|yhwach|아이젠|aizen|조율자|arbiter|비나|binah|가리온|garion|머리|the head|다중우주|multiverse|우주적|cosmic|은하 파괴|galaxy|행성 파괴|항성|galactus|anti.?spiral|시공간 지배)/;
+    const sRe = /(특색|color fixer|red gaze|black silence|세계관 최강|최종 보스|최강자|특급 주술사|saitama|사이타마|총대장|절대자|각성|전설의)/;
+    const aRe = /(상급|호위대장|대장급|장군|마스터|영웅|hero|1급|grade 1|정예|베테랑|에이스|간부)/;
+    const weakRe = /(평범한 일반인|비전투원|민간인|하급|무력함|전투 능력 없음|약체|허약|일반 학생)/;
+
+    // 1) GOD / COSMIC은 제목 일치 또는 본문 내 다중·고밀도 근거가 있을 때만 승격 (단순 '신/우주/god' 1회 언급으로 폭주 방지)
+    const godTitleHits = countMatches(title, godRe);
+    const godIntroHits = countMatches(intro, godRe);
+    const godBodyHits = countMatches(body, godRe);
+    const godScore = godTitleHits * 6 + godIntroHits * 2.5 + Math.min(8, godBodyHits / Math.sqrt(kLen));
+
+    const cosmicTitleHits = countMatches(title, cosmicRe);
+    const cosmicIntroHits = countMatches(intro, cosmicRe);
+    const cosmicBodyHits = countMatches(body, cosmicRe);
+    const cosmicScore = cosmicTitleHits * 5 + cosmicIntroHits * 2.2 + Math.min(8, cosmicBodyHits / Math.sqrt(kLen));
+
+    const sScore = countMatches(title, sRe) * 4 + countMatches(intro, sRe) * 1.8 + Math.min(7, countMatches(body, sRe) / Math.sqrt(kLen));
+    const aScore = countMatches(title, aRe) * 3 + countMatches(intro, aRe) * 1.5 + Math.min(6, countMatches(body, aRe) / Math.sqrt(kLen));
+    const weakScore = countMatches(title, weakRe) * 4 + countMatches(intro, weakRe) * 2.2 + Math.min(6, countMatches(body, weakRe) / Math.sqrt(kLen));
+
+    let tier = "B";
+    let reason = "일반 전투원 기준(B티어)";
+    if (godScore >= 4.5) {
+      tier = "GOD";
+      reason = `신적·전지전능 근거 다수(점수 ${godScore.toFixed(1)})`;
+    } else if (cosmicScore >= 4.0) {
+      tier = "COSMIC";
+      reason = `우주/차원/조율자급 근거(점수 ${cosmicScore.toFixed(1)})`;
+    } else if (sScore >= 3.2) {
+      tier = "S";
+      reason = `최강자/특색/보스급 근거(점수 ${sScore.toFixed(1)})`;
+    } else if (aScore >= 2.6) {
+      tier = "A";
+      reason = `상급/간부/1급 근거(점수 ${aScore.toFixed(1)})`;
+    } else if (weakScore >= 3.2 && sScore < 1.5 && aScore < 1.5) {
+      tier = "C";
+      reason = `비전투원/약체 근거(점수 ${weakScore.toFixed(1)})`;
+    } else if (weakScore >= 5.0 && sScore < 1.0 && aScore < 1.0) {
+      tier = "D";
+      reason = `순수 일상/약체 근거(점수 ${weakScore.toFixed(1)})`;
+    }
+
+    // 아키타입(원펀/초방어/약체)도 단일 언급이 아닌 다중 근거(밀도) 필요
+    const atkArchetypeHits = countMatches(full, /(원펀|일격필살|학살자|파괴신|버서커|berserker|초화력|폭딜|one.?punch)/);
+    const tankArchetypeHits = countMatches(full, /(철벽|방패술|절대 방어|불사|초재생|aegis|juggernaut|수호자|난공불락)/);
+
+    return {
+      tier,
+      reason,
+      isOneHitGlassCannon: atkArchetypeHits >= 3,
+      isUltraTank: tankArchetypeHits >= 3,
+      isWeakOrNormal: (tier === "C" || tier === "D")
+    };
+  }
+
+  function inferTierFromText(text) {
+    return analyzeCombatPowerFromCorpus("", text).tier;
+  }
+
+  async function tryFetchMediaWikiSummary(urlObj, title) {
+    // 해외 MediaWiki 계열 (wikipedia.org / fandom / wiki.gg 등) 공개 API 시도 (실패해도 안전하게 폴백)
+    try {
+      const origin = urlObj.origin;
+      const apiUrl = `${origin}/api.php?action=query&prop=extracts|pageimages&exintro=1&explaintext=1&pithumbsize=300&format=json&origin=*&titles=${encodeURIComponent(title.replace(/ /g, "_"))}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(apiUrl, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const json = await res.json();
+      const pages = json && json.query && json.query.pages;
+      if (!pages) return null;
+      const firstKey = Object.keys(pages)[0];
+      if (!firstKey || firstKey === "-1") return null;
+      const page = pages[firstKey];
+      return {
+        title: page.title || title,
+        extract: page.extract || "",
+        thumb: page.thumbnail ? page.thumbnail.source : ""
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function tryFetchMediaWikiFullText(urlObj, title) {
+    try {
+      const origin = urlObj.origin;
+      const apiUrl = `${origin}/api.php?action=query&prop=extracts|pageimages&explaintext=1&exsectionformat=plain&pithumbsize=320&format=json&origin=*&titles=${encodeURIComponent(title.replace(/ /g, "_"))}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(apiUrl, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const json = await res.json();
+      const pages = json && json.query && json.query.pages;
+      if (!pages) return null;
+      const firstKey = Object.keys(pages)[0];
+      if (!firstKey || firstKey === "-1") return null;
+      const page = pages[firstKey];
+      return {
+        title: page.title || title,
+        extract: page.extract || "",
+        thumb: page.thumbnail ? page.thumbnail.source : ""
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // 나무위키 및 일반 웹 위키 페이지 본문을 공개 CORS 프록시로 가져와 순수 텍스트로 변환
+  async function tryFetchWebWikiBodyText(rawUrl) {
+    const proxies = [
+      "https://api.allorigins.win/raw?url=" + encodeURIComponent(rawUrl),
+      "https://corsproxy.io/?" + encodeURIComponent(rawUrl)
+    ];
+    for (const pUrl of proxies) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4200);
+        const res = await fetch(pUrl, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        const html = await res.text();
+        if (!html || html.length < 120) continue;
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("script, style, noscript, nav, header, footer").forEach(el => el.remove());
+        const bodyText = (doc.body && doc.body.innerText) ? doc.body.innerText : html.replace(/<[^>]+>/g, " ");
+        const cleaned = bodyText.replace(/\s+/g, " ").trim();
+        if (cleaned.length > 80) {
+          return cleaned.slice(0, 45000);
+        }
+      } catch (e) {
+        // 다음 프록시로 폴백
+      }
+    }
+    return "";
+  }
+
+  // 위키 본문에서 실제 기술명/무기명/능력명 패턴을 직접 추출
+  function extractNamedAbilitiesFromBody(bodyText, baseName) {
+    const found = [];
+    const text = String(bodyText || "");
+    // 「...」, 『...』, "..." 또는 ~참격 / ~펀치 / ~블래스트 / ~영역 / ~권능 패턴 탐색
+    const quotedMatches = text.match(/[「『"]([^「『"』」]{2,22})[」』"]/g) || [];
+    for (const q of quotedMatches) {
+      const clean = q.replace(/[「『"』」]/g, "").trim();
+      if (!clean || clean.length < 2 || clean.length > 18) continue;
+      if (/^(목차|분류|개요|각주|둘러보기|외부 링크|참고|출처)$/.test(clean)) continue;
+      if (!found.includes(clean)) found.push(clean);
+      if (found.length >= 6) break;
+    }
+
+    const techMatches = text.match(/[가-힣A-Za-z0-9·\s]{2,14}(?:참격|일격|펀치|블래스트|어택|소드|블레이드|권능|영역|해방|선고|종언|심판|파동|폭풍)/g) || [];
+    for (const t of techMatches) {
+      const clean = t.replace(/\s+/g, " ").trim();
+      if (clean.length >= 3 && clean.length <= 18 && !found.includes(clean)) {
+        found.push(clean);
+      }
+      if (found.length >= 8) break;
+    }
+
+    return found.map(item => item.includes(baseName) ? item : item);
+  }
+
+  // 텍스트를 글자 하나하나 끝까지 스캔해 문자 가중치/고유성/강함 점수를 계산
+  function scanEveryCharDeeply(rawText) {
+    const str = String(rawText || "");
+    let charCount = 0;
+    let codeSum = 0;
+    let weightedHash = 2166136261;
+    let powerScore = 0;
+    let tankScore = 0;
+    let speedScore = 0;
+
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      if (code <= 32) continue;
+      charCount += 1;
+      codeSum += code;
+      weightedHash ^= (code + (i % 131));
+      weightedHash = Math.imul(weightedHash, 16777619);
+
+      const ch = str[i].toLowerCase();
+      if ("신왕천룡멸파극초절무한영혼창조폭격검참화염번개어둠빛".includes(ch) || "xyzqkwz".includes(ch)) {
+        powerScore += 1.4;
+      }
+      if ("방패갑철벽수호불사재생체력단단".includes(ch) || "bdghm".includes(ch)) {
+        tankScore += 1.3;
+      }
+      if ("풍광질주섬광순간이동시간공간차원".includes(ch) || "vjf".includes(ch)) {
+        speedScore += 1.2;
+      }
+    }
+
+    return {
+      charCount,
+      codeSum,
+      hash: Math.abs(weightedHash),
+      powerScore,
+      tankScore,
+      speedScore
+    };
+  }
+
+  // 위키 본문과 캐릭터 이름·설정을 훑어 고유 스킬 4개를 자동 생성
+  function synthesizeUniqueSkills(finalName, fullCorpus, scan, tier, isHugeTier) {
+    const baseName = (finalName || "캐릭터").split("(")[0].trim();
+    const extracted = extractNamedAbilitiesFromBody(fullCorpus, baseName);
+
+    const abilityPatterns = [
+      { re: /(화염|불꽃|업화|작열|fire|flame|blaze)/i, s2: `${baseName}의 작열 연격`, d2: "타오르는 열기를 몰아 연속 타격을 가한다" },
+      { re: /(빙결|얼음|서리|냉기|ice|frost|freeze)/i, s2: `${baseName}의 동결 파쇄`, d2: "차가운 한기로 움직임을 묶고 깨뜨린다" },
+      { re: /(번개|뇌전|전격|벼락|lightning|thunder|volt)/i, s2: `${baseName}의 뇌격 질주`, d2: "눈 깜짝할 사이에 번개처럼 내리꽂는다" },
+      { re: /(검|칼|참격|도|sword|blade|slash)/i, s2: `${baseName}의 연쇄 참격`, d2: "날카로운 검선을 겹쳐 상대를 베어낸다" },
+      { re: /(시간|공간|차원|미래|인과|time|space|dimension)/i, s2: `${baseName}의 시공간 왜곡`, d2: "공간과 인과의 틈을 비틀어 타격한다" },
+      { re: /(어둠|그림자|심연|허무|shadow|dark|void|abyss)/i, s2: `${baseName}의 심연 침식`, d2: "어둠의 권능을 응축해 상대를 삼킨다" },
+      { re: /(빛|태양|광휘|성스러운|신성|light|sun|holy|radiant)/i, s2: `${baseName}의 광휘 작렬`, d2: "눈부신 섬광과 함께 강력한 에너지를 방출한다" }
+    ];
+
+    const matchedAbility = abilityPatterns.find(p => p.re.test(fullCorpus));
+    const s1Name = extracted[0] || `${baseName}의 기본 타격`;
+    const s2Name = extracted[1] || (matchedAbility ? matchedAbility.s2 : `${baseName}의 기세 연타`);
+    const s2Desc = matchedAbility ? matchedAbility.d2 : "흐름을 끊지 않고 연달아 몰아붙이는 공세";
+
+    const s3Variants = [
+      `${baseName}의 권능 개방`,
+      `${baseName}의 파멸 일격`,
+      `${baseName}의 초압축 강타`,
+      `${baseName}의 진실한 일격`
+    ];
+    const s4Variants = [
+      `${baseName}의 극의: 종언`,
+      `${baseName}의 절정 비기`,
+      `${baseName}의 절대 권능`,
+      `${baseName}의 최후 일격`
+    ];
+
+    const s3Name = extracted[2] || s3Variants[scan.hash % s3Variants.length];
+    const s4Name = extracted[3] || s4Variants[(scan.hash + scan.charCount) % s4Variants.length];
+
+    const p1 = Number((0.95 + (scan.hash % 25) / 100).toFixed(2));
+    const p2 = Number((1.3 + ((scan.hash >> 3) % 45) / 100).toFixed(2));
+    const p3 = Number((1.7 + ((scan.hash >> 6) % 55) / 100).toFixed(2));
+    const p4 = isHugeTier
+      ? Number((2.8 + ((scan.hash >> 9) % 110) / 100).toFixed(2))
+      : Number((2.05 + ((scan.hash >> 9) % 85) / 100).toFixed(2));
+
+    const mpUnit = isHugeTier ? 140 : 12;
+    return [
+      { name: s1Name, power: p1, mp: 0, desc: `${baseName}의 기본적인 전투 동작으로 상대를 견제한다` },
+      { name: s2Name, power: p2, mp: mpUnit, desc: s2Desc },
+      { name: s3Name, power: p3, mp: mpUnit * 2, desc: "집중된 힘을 실어 상대의 방어를 돌파한다" },
+      { name: s4Name, power: p4, mp: mpUnit * 3, desc: `${baseName}의 모든 힘을 쏟아붓는 결정타` }
+    ];
+  }
+
+  async function parseWikiLink(inputUrl) {
+    const statusEl = document.getElementById("parseStatus");
+    const trimmed = (inputUrl || "").trim();
+    if (!trimmed) {
+      statusEl.className = "parse-status show err";
+      statusEl.textContent = "위키 링크를 입력해 주세요.";
+      return;
+    }
+
+    statusEl.className = "parse-status show warn";
+    statusEl.textContent = "위키 링크를 따라 글자 하나하나 전문을 스캔·분석 중입니다...";
+
+    const info = extractTitleFromUrl(trimmed);
+    const searchBlob = (info.fullTitle + " " + info.title + " " + info.sourceHint + " " + info.raw).toLowerCase();
+
+    // 1순위: 내장 최상위/주요 캐릭터 지식 사전 매칭
+    const matched = WIKI_KNOWLEDGE.find(entry => entry.match.some(k => searchBlob.includes(k.toLowerCase())));
+    if (matched) {
+      fillFormWithCharacter(matched.data);
+      statusEl.className = "parse-status show ok";
+      statusEl.textContent = `정밀 해석 완료! '${matched.data.name}' (${matched.data.tier}티어 · HP ${matched.data.hp} / ATK ${matched.data.atk} / DEF ${matched.data.def}) 정보를 자동으로 채웠습니다.`;
+      showToast("위키 캐릭터 자동 해석 완료!");
+      return;
+    }
+
+    // 2순위: 위키 본문(나무위키 웹 본문 + MediaWiki/위키피디아/팬덤 전문 API) 실시간 조회
+    let apiData = null;
+    let crawledBody = "";
+    try {
+      const urlObj = new URL(trimmed);
+      if (!info.host.includes("namu.wiki")) {
+        apiData = await tryFetchMediaWikiFullText(urlObj, info.fullTitle || info.title);
+      }
+      crawledBody = await tryFetchWebWikiBodyText(trimmed);
+      if ((!apiData || !apiData.extract) && !crawledBody && info.title) {
+        const koWikiUrl = new URL("https://ko.wikipedia.org/w/api.php");
+        const koRes = await tryFetchMediaWikiFullText(koWikiUrl, info.title);
+        if (koRes && koRes.extract) apiData = koRes;
+      }
+      if ((!apiData || !apiData.extract) && !crawledBody && info.title) {
+        const enWikiUrl = new URL("https://en.wikipedia.org/w/api.php");
+        const enRes = await tryFetchMediaWikiFullText(enWikiUrl, info.title);
+        if (enRes && enRes.extract) apiData = enRes;
+      }
+    } catch (e) {}
+
+    const fullCorpus = `${trimmed} ${info.fullTitle} ${info.title} ${info.sourceHint} ${(apiData && apiData.title) || ""} ${(apiData && apiData.extract) || ""} ${crawledBody}`;
+    const lowerCorpus = fullCorpus.toLowerCase();
+
+    const matchedFromCorpus = WIKI_KNOWLEDGE.find(entry => entry.match.some(k => lowerCorpus.includes(k.toLowerCase())));
+    if (matchedFromCorpus) {
+      const cloned = JSON.parse(JSON.stringify(matchedFromCorpus.data));
+      if (info.title && !cloned.name.includes(info.title)) {
+        cloned.name = `${info.title} (${cloned.name.split("(")[0].trim()})`;
+      }
+      fillFormWithCharacter(cloned);
+      statusEl.className = "parse-status show ok";
+      statusEl.textContent = `위키 전문 스캔 완료! '${cloned.name}' (${cloned.tier}티어) 설정에 맞춰 스탯을 배정했습니다.`;
+      showToast("위키 전문 스캔 완료!");
+      return;
+    }
+
+    const finalName = info.title || (apiData && apiData.title) || "위키 캐릭터";
+    const finalSource = info.sourceHint ? info.sourceHint.replace(/\b\w/g, m => m.toUpperCase()) : (apiData && apiData.extract ? "위키 본문 분석" : "위키 링크 분석");
+    const scan = scanEveryCharDeeply(fullCorpus);
+    const tier = inferTierFromText(lowerCorpus);
+    const td = TIER_DEFAULTS[tier];
+
+    const isHugeTier = (tier === "GOD" || tier === "COSMIC");
+    const isOneHitGlassCannon = /(원펀|일격|학살자|파괴신|버서커|berserker|초화력|폭딜|one.?punch)/.test(lowerCorpus);
+    const isUltraTank = /(방어|방패|철벽|수호자|불사|재생|tank|aegis|guardian|invulnerable)/.test(lowerCorpus);
+    const isWeakOrNormal = /(일반인|학생|소년|소녀|평범|약체|민간인|하급|병사|마을)/.test(lowerCorpus);
+
+    const tierMinStats = {
+      GOD:    { hp: 4600, mp: 2100, atk: 1550, def: 1450 },
+      COSMIC: { hp: 1900, mp: 950,  atk: 780,  def: 720  },
+      S:      { hp: 205,  mp: 105,  atk: 44,   def: 27   },
+      A:      { hp: 148,  mp: 78,   atk: 29,   def: 18   },
+      B:      { hp: 118,  mp: 60,   atk: 21,   def: 12   },
+      C:      { hp: 88,   mp: 46,   atk: 15,   def: 8    },
+      D:      { hp: 68,   mp: 36,   atk: 10,   def: 5    }
+    };
+    const minS = tierMinStats[tier] || tierMinStats.B;
+
+    const hpMod = Math.round((scan.hash % (isHugeTier ? 2400 : 85)) + scan.tankScore * (isHugeTier ? 6 : 1.2));
+    const mpMod = Math.round((scan.hash >> 4) % (isHugeTier ? 1200 : 45) + scan.charCount * (isHugeTier ? 0.25 : 0.05));
+    const atkMod = Math.round(((scan.hash >> 7) % (isHugeTier ? 1300 : 38)) + scan.powerScore * (isHugeTier ? 5 : 1.1));
+    const defMod = Math.round(((scan.hash >> 11) % (isHugeTier ? 1200 : 32)) + scan.tankScore * (isHugeTier ? 5 : 1.2));
+
+    let finalHp = isWeakOrNormal && !isHugeTier ? Math.max(35, Math.min(82, 50 + (scan.hash % 32))) : minS.hp + hpMod;
+    let finalMp = isWeakOrNormal && !isHugeTier ? Math.max(15, Math.min(48, 22 + ((scan.hash >> 2) % 26))) : minS.mp + mpMod;
+    let finalAtk = isWeakOrNormal && !isHugeTier ? Math.max(2, Math.min(13, 5 + ((scan.hash >> 5) % 8))) : minS.atk + atkMod;
+    let finalDef = isWeakOrNormal && !isHugeTier ? Math.max(1, Math.min(8, 2 + ((scan.hash >> 8) % 6))) : minS.def + defMod;
+
+    if (isOneHitGlassCannon) {
+      finalAtk = Math.max(finalAtk * 2, isHugeTier ? 2600 : 165);
+    }
+    if (isUltraTank) {
+      finalDef = Math.max(finalDef * 2, isHugeTier ? 2400 : 185);
+      finalHp = Math.max(finalHp, isHugeTier ? 5200 : 320);
+    }
+
+    const avatar = (apiData && apiData.thumb) ? apiData.thumb : makeAvatarSvg(finalName, td.colors[0], td.colors[1]);
+    const uniqueSkills = synthesizeUniqueSkills(finalName, fullCorpus, scan, tier, isHugeTier);
+
+    const autoChar = {
+      name: finalName,
+      source: finalSource,
+      tier: tier,
+      hp: finalHp,
+      mp: finalMp,
+      atk: finalAtk,
+      def: finalDef,
+      avatar: avatar,
+      skills: uniqueSkills
+    };
+
+    fillFormWithCharacter(autoChar);
+    statusEl.className = "parse-status show ok";
+    statusEl.textContent = `위키 전문(${scan.charCount.toLocaleString()}자) 스캔 완료! '${finalName}' (${tier}티어 · HP ${finalHp} / ATK ${finalAtk} / DEF ${finalDef}) 고유 스탯과 스킬 4종을 생성했습니다.`;
+    showToast("위키 전문 스캔 및 고유 스탯 생성 완료!");
+  }
+
+  document.getElementById("btnParseWiki").addEventListener("click", () => {
+    parseWikiLink(document.getElementById("wikiUrlInput").value);
+  });
+
+  // ====== 업로드된 위키 파일(.html/.htm/.txt) 전문 파싱 & 스탯/스킬 자동 배정 ======
+  function parseUploadedWikiFile(file) {
+    const statusEl = document.getElementById("parseStatus");
+    if (!file) {
+      statusEl.className = "parse-status show err";
+      statusEl.textContent = "업로드할 위키 파일(.html, .htm, .txt)을 먼저 선택해 주세요.";
+      return;
+    }
+
+    statusEl.className = "parse-status show warn";
+    statusEl.textContent = `'${file.name}' 파일의 전체 본문을 글자 하나까지 스캔·분석 중입니다...`;
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const rawContent = String(ev.target.result || "");
+      let pageTitle = file.name.replace(/\.(html?|txt|mhtml)$/i, "").replace(/\s*-\s*(나무위키|위키백과|Wikipedia|Fandom|wiki\.gg).*$/i, "").trim();
+      let cleanText = rawContent;
+
+      // HTML 파일이면 태그와 스크립트/네비게이션을 제거하고 본문 텍스트만 추출
+      if (/\.html?$/i.test(file.name) || /<html|<body|<div/i.test(rawContent.slice(0, 1500))) {
+        try {
+          const doc = new DOMParser().parseFromString(rawContent, "text/html");
+          const h1 = doc.querySelector("h1");
+          if (doc.title) {
+            const t = doc.title.replace(/\s*-\s*(나무위키|위키백과|Wikipedia|Fandom|wiki\.gg).*$/i, "").trim();
+            if (t) pageTitle = t;
+          } else if (h1 && h1.textContent.trim()) {
+            pageTitle = h1.textContent.trim();
+          }
+          doc.querySelectorAll("script, style, noscript, svg, nav, header, footer, aside").forEach(el => el.remove());
+          cleanText = (doc.body && doc.body.innerText) ? doc.body.innerText : rawContent.replace(/<[^>]+>/g, " ");
+        } catch (e) {
+          cleanText = rawContent.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+        }
+      }
+
+      cleanText = cleanText.replace(/\s+/g, " ").trim();
+      if (!cleanText || cleanText.length < 20) {
+        statusEl.className = "parse-status show err";
+        statusEl.textContent = "파일에서 충분한 본문 텍스트를 찾지 못했습니다. '웹페이지, HTML만'으로 저장된 파일인지 확인해 주세요.";
+        return;
+      }
+
+      const fullCorpus = `${pageTitle} ${cleanText}`;
+      const lowerCorpus = fullCorpus.toLowerCase();
+
+      // 1) 내장 주요 캐릭터 사전 우선 확인
+      const matched = WIKI_KNOWLEDGE.find(entry => entry.match.some(k => pageTitle.toLowerCase().includes(k.toLowerCase())));
+      if (matched) {
+        fillFormWithCharacter(matched.data);
+        statusEl.className = "parse-status show ok";
+        statusEl.textContent = `파일 전문(${cleanText.length.toLocaleString()}자) 분석 완료! '${matched.data.name}' (${matched.data.tier}티어 · HP ${matched.data.hp} / ATK ${matched.data.atk} / DEF ${matched.data.def}) 정보를 배정했습니다.`;
+        showToast("위키 파일 전문 분석 완료!");
+        return;
+      }
+
+      // 2) 본문 길이 정규화 & 문맥 기반 전투력 분석 (과장/과소평가 방지)
+      const scan = scanEveryCharDeeply(fullCorpus);
+      const analysis = analyzeCombatPowerFromCorpus(pageTitle, cleanText);
+      const tier = analysis.tier;
+      const td = TIER_DEFAULTS[tier] || TIER_DEFAULTS.B;
+
+      const isHugeTier = (tier === "GOD" || tier === "COSMIC");
+      const isOneHitGlassCannon = analysis.isOneHitGlassCannon;
+      const isUltraTank = analysis.isUltraTank;
+      const isWeakOrNormal = analysis.isWeakOrNormal;
+
+      const tierMinStats = {
+        GOD:    { hp: 4600, mp: 2100, atk: 1550, def: 1450 },
+        COSMIC: { hp: 1900, mp: 950,  atk: 780,  def: 720  },
+        S:      { hp: 205,  mp: 105,  atk: 44,   def: 27   },
+        A:      { hp: 148,  mp: 78,   atk: 29,   def: 18   },
+        B:      { hp: 118,  mp: 60,   atk: 21,   def: 12   },
+        C:      { hp: 88,   mp: 46,   atk: 15,   def: 8    },
+        D:      { hp: 68,   mp: 36,   atk: 10,   def: 5    }
+      };
+      const minS = tierMinStats[tier] || tierMinStats.B;
+
+      // 문서 길이(글자 수)가 길다는 이유만으로 스탯이 무한정 부풀려지지 않도록 상한(cap) 적용
+      const normTank = Math.min(30, scan.tankScore / Math.max(1, Math.sqrt(scan.charCount / 800)));
+      const normPower = Math.min(30, scan.powerScore / Math.max(1, Math.sqrt(scan.charCount / 800)));
+
+      const hpMod = Math.round((scan.hash % (isHugeTier ? 1600 : 55)) + normTank * (isHugeTier ? 18 : 1.1));
+      const mpMod = Math.round(((scan.hash >> 4) % (isHugeTier ? 900 : 35)) + Math.min(isHugeTier ? 600 : 28, Math.sqrt(scan.charCount) * (isHugeTier ? 3.5 : 0.25)));
+      const atkMod = Math.round(((scan.hash >> 7) % (isHugeTier ? 950 : 26)) + normPower * (isHugeTier ? 16 : 0.95));
+      const defMod = Math.round(((scan.hash >> 11) % (isHugeTier ? 850 : 22)) + normTank * (isHugeTier ? 15 : 0.95));
+
+      let finalHp = isWeakOrNormal && !isHugeTier ? Math.max(35, Math.min(82, 50 + (scan.hash % 32))) : minS.hp + hpMod;
+      let finalMp = isWeakOrNormal && !isHugeTier ? Math.max(15, Math.min(48, 22 + ((scan.hash >> 2) % 26))) : minS.mp + mpMod;
+      let finalAtk = isWeakOrNormal && !isHugeTier ? Math.max(2, Math.min(13, 5 + ((scan.hash >> 5) % 8))) : minS.atk + atkMod;
+      let finalDef = isWeakOrNormal && !isHugeTier ? Math.max(1, Math.min(8, 2 + ((scan.hash >> 8) % 6))) : minS.def + defMod;
+
+      if (isOneHitGlassCannon) {
+        finalAtk = Math.max(finalAtk * 2, isHugeTier ? 2600 : 165);
+      }
+      if (isUltraTank) {
+        finalDef = Math.max(finalDef * 2, isHugeTier ? 2400 : 185);
+        finalHp = Math.max(finalHp, isHugeTier ? 5200 : 320);
+      }
+
+      const uniqueSkills = synthesizeUniqueSkills(pageTitle, fullCorpus, scan, tier, isHugeTier);
+      const autoChar = {
+        name: pageTitle || "업로드 캐릭터",
+        source: `위키 파일 분석 (${file.name})`,
+        tier,
+        hp: finalHp,
+        mp: finalMp,
+        atk: finalAtk,
+        def: finalDef,
+        avatar: makeAvatarSvg(pageTitle || "OC", td.colors[0], td.colors[1]),
+        skills: uniqueSkills
+      };
+
+      fillFormWithCharacter(autoChar);
+      statusEl.className = "parse-status show ok";
+      statusEl.textContent = `파일 전문(${cleanText.length.toLocaleString()}자) 분석 완료! '${pageTitle}' → ${tier}티어 [${analysis.reason}] · HP ${finalHp} / ATK ${finalAtk} / DEF ${finalDef} (과장·과소평가 보정 적용)`;
+      showToast("위키 파일 전문 분석 및 스킬 배정 완료!");
+    };
+    reader.onerror = () => {
+      statusEl.className = "parse-status show err";
+      statusEl.textContent = "파일을 읽는 중 오류가 발생했습니다. 다시 시도해 주세요.";
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  document.getElementById("btnParseWikiFile").addEventListener("click", () => {
+    const input = document.getElementById("wikiFileInput");
+    parseUploadedWikiFile(input.files && input.files[0]);
+  });
+
+  document.getElementById("wikiFileInput").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) parseUploadedWikiFile(f);
+  });
+
+  document.querySelectorAll("[data-quick-wiki]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const url = btn.getAttribute("data-quick-wiki");
+      document.getElementById("wikiUrlInput").value = url;
+      parseWikiLink(url);
+    });
+  });
+
+  // ====== 캐릭터 등록/편집 폼 ======
+  function renderSkillInputs(skills) {
+    const wrap = document.getElementById("skillInputs");
+    const list = skills && skills.length === 4 ? skills : [
+      { name: "기본 공격", power: 1.0, mp: 0, desc: "기본 일격" },
+      { name: "특수 기술", power: 1.35, mp: 14, desc: "강화된 공격" },
+      { name: "강격", power: 1.65, mp: 22, desc: "강력한 한 방" },
+      { name: "필살기", power: 2.1, mp: 35, desc: "모든 힘을 실은 비기" }
+    ];
+    wrap.innerHTML = list.map((s, i) => `
+      <div class="skill-edit-row">
+        <div class="row" style="margin-bottom:6px; align-items:flex-end;">
+          <div style="flex:2.2; min-width:120px;">
+            <label style="font-size:0.72rem; margin-bottom:2px;">스킬 ${i+1} 이름</label>
+            <input type="text" class="sk-name" data-i="${i}" value="${escapeAttr(s.name)}" placeholder="스킬 ${i+1} 이름">
+          </div>
+          <div style="flex:1; min-width:84px;">
+            <label style="font-size:0.72rem; margin-bottom:2px; color:var(--gold);">위력 배율(×)</label>
+            <input type="number" class="sk-pow" data-i="${i}" value="${s.power}" step="0.05" min="0.5" max="10" title="위력 배율(ATK × 배율)" placeholder="배율">
+          </div>
+          <div style="flex:1; min-width:84px;">
+            <label style="font-size:0.72rem; margin-bottom:2px; color:var(--accent-2);">소모 MP</label>
+            <input type="number" class="sk-mp" data-i="${i}" value="${s.mp}" min="0" max="9999" title="소모 MP" placeholder="MP">
+          </div>
+        </div>
+        <label style="font-size:0.72rem; margin-bottom:2px;">스킬 연출 / 효과 설명</label>
+        <input type="text" class="sk-desc" data-i="${i}" value="${escapeAttr(s.desc)}" placeholder="스킬 설명">
+      </div>
+    `).join("");
+  }
+
+  function escapeAttr(str) {
+    return String(str || "").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  }
+
+  function fillFormWithCharacter(c) {
+    document.getElementById("charName").value = c.name || "";
+    document.getElementById("charSource").value = c.source || "";
+    document.getElementById("charTier").value = c.tier || "B";
+    document.getElementById("charHp").value = c.hp || 120;
+    document.getElementById("charMp").value = c.mp || 60;
+    document.getElementById("charAtk").value = c.atk || 22;
+    document.getElementById("charDef").value = c.def !== undefined ? c.def : 12;
+    pendingAvatar = c.avatar || makeAvatarSvg(c.name || "?", "#334155", "#0f172a");
+    document.getElementById("previewAvatar").src = pendingAvatar;
+    document.getElementById("avatarUrl").value = (c.avatar && c.avatar.startsWith("http")) ? c.avatar : "";
+    renderSkillInputs(c.skills);
+  }
+
+  function resetForm() {
+    editingId = null;
+    document.getElementById("formTitle").textContent = "캐릭터 등록 / 편집";
+    document.getElementById("charName").value = "";
+    document.getElementById("charSource").value = "";
+    document.getElementById("charTier").value = "B";
+    document.getElementById("charHp").value = 120;
+    document.getElementById("charMp").value = 60;
+    document.getElementById("charAtk").value = 22;
+    document.getElementById("charDef").value = 12;
+    document.getElementById("avatarUrl").value = "";
+    document.getElementById("avatarFile").value = "";
+    pendingAvatar = makeAvatarSvg("OC", "#246a9c", "#112438");
+    document.getElementById("previewAvatar").src = pendingAvatar;
+    renderSkillInputs();
+  }
+
+  document.getElementById("btnResetForm").addEventListener("click", resetForm);
+
+  // 1:1 이미지 크롭 업로드
+  document.getElementById("avatarFile").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        pendingAvatar = canvas.toDataURL("image/png");
+        document.getElementById("previewAvatar").src = pendingAvatar;
+        showToast("1:1 프로필 사진이 적용되었습니다.");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("avatarUrl").addEventListener("input", e => {
+    const v = e.target.value.trim();
+    if (v.startsWith("http")) {
+      pendingAvatar = v;
+      document.getElementById("previewAvatar").src = v;
+    }
+  });
+
+  document.getElementById("btnSaveChar").addEventListener("click", () => {
+    const name = document.getElementById("charName").value.trim();
+    if (!name) {
+      showToast("캐릭터 이름을 입력해 주세요.");
+      return;
+    }
+    const skills = [0,1,2,3].map(i => ({
+      name: document.querySelector(`.sk-name[data-i="${i}"]`).value.trim() || `스킬 ${i+1}`,
+      power: Math.max(0.5, parseFloat(document.querySelector(`.sk-pow[data-i="${i}"]`).value) || 1.0),
+      mp: Math.max(0, parseInt(document.querySelector(`.sk-mp[data-i="${i}"]`).value, 10) || 0),
+      desc: document.querySelector(`.sk-desc[data-i="${i}"]`).value.trim() || ""
+    }));
+    const newChar = {
+      id: editingId || ("char-" + Date.now()),
+      name,
+      source: document.getElementById("charSource").value.trim() || "오리지널",
+      tier: document.getElementById("charTier").value,
+      hp: Math.max(30, parseInt(document.getElementById("charHp").value, 10) || 120),
+      mp: Math.max(10, parseInt(document.getElementById("charMp").value, 10) || 60),
+      atk: Math.max(1, parseInt(document.getElementById("charAtk").value, 10) || 22),
+      def: Math.max(0, parseInt(document.getElementById("charDef").value, 10) || 0),
+      avatar: pendingAvatar || makeAvatarSvg(name, "#246a9c", "#112438"),
+      skills
+    };
+
+    if (editingId) {
+      const idx = characters.findIndex(c => c.id === editingId);
+      if (idx >= 0) characters[idx] = newChar;
+      showToast(`'${name}' 정보가 수정되었습니다.`);
+    } else {
+      characters.unshift(newChar);
+      showToast(`'${name}' 캐릭터가 등록되었습니다!`);
+    }
+    saveChars();
+    renderCharList();
+    renderSelectors();
+    resetForm();
+  });
+
+  function renderCharList() {
+    document.getElementById("charCount").textContent = characters.length;
+    const container = document.getElementById("charList");
+    container.innerHTML = characters.map(c => `
+      <div class="char-card">
+        <img src="${c.avatar}" class="avatar-1x1 sm" alt="${escapeAttr(c.name)}">
+        <div class="meta">
+          <div class="name">
+            <span class="tier-badge tier-${c.tier}">${c.tier}</span>
+            ${escapeAttr(c.name)}
+          </div>
+          <div class="source">${escapeAttr(c.source)}</div>
+          <div class="stat-mini">
+            <span>HP ${c.hp}</span>
+            <span>MP ${c.mp}</span>
+            <span>ATK ${c.atk}</span>
+            <span>DEF ${c.def !== undefined ? c.def : 12}</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-secondary btn-sm" data-edit="${c.id}">편집</button>
+            <button type="button" class="btn btn-primary btn-sm" data-del="${c.id}">삭제</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    container.querySelectorAll("[data-edit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const c = characters.find(x => x.id === btn.getAttribute("data-edit"));
+        if (!c) return;
+        editingId = c.id;
+        document.getElementById("formTitle").textContent = `캐릭터 편집: ${c.name}`;
+        fillFormWithCharacter(c);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    container.querySelectorAll("[data-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (characters.length <= 2) {
+          showToast("최소 2명의 캐릭터는 남아있어야 합니다.");
+          return;
+        }
+        const id = btn.getAttribute("data-del");
+        characters = characters.filter(x => x.id !== id);
+        saveChars();
+        renderCharList();
+        renderSelectors();
+        showToast("캐릭터가 삭제되었습니다.");
+      });
+    });
+  }
+
+  function renderSelectors() {
+    const s1 = document.getElementById("selectP1");
+    const s2 = document.getElementById("selectP2");
+    const prev1 = s1.value;
+    const prev2 = s2.value;
+    const opts = characters.map(c => `<option value="${c.id}">[${c.tier}] ${escapeAttr(c.name)} (${escapeAttr(c.source)})</option>`).join("");
+    s1.innerHTML = opts;
+    s2.innerHTML = opts;
+    s1.value = characters.some(c => c.id === prev1) ? prev1 : (characters[0] && characters[0].id);
+    s2.value = characters.some(c => c.id === prev2) ? prev2 : (characters[1] ? characters[1].id : (characters[0] && characters[0].id));
+    updateDifficultyHint();
+  }
+
+  function updateDifficultyHint() {
+    const c1 = characters.find(c => c.id === document.getElementById("selectP1").value);
+    const c2 = characters.find(c => c.id === document.getElementById("selectP2").value);
+    const hint = document.getElementById("difficultyHint");
+    const badge = document.getElementById("overwhelmBadge");
+    if (!c1 || !c2) return;
+
+    const p1ToP2 = getMatchupProfile(c1, c2);
+    const p2ToP1 = getMatchupProfile(c2, c1);
+
+    if (p1ToP2.overwhelms) {
+      badge.style.display = "inline-flex";
+      badge.textContent = `⚡ ${c1.name} 압도 우위 (회피/제압 ${Math.round(p1ToP2.dodgeChance * 100)}%)`;
+      hint.textContent = `노히트 압도 가능! ${c1.name}(전투력 ${p1ToP2.attScore})이 ${c2.name}(전투력 ${p1ToP2.defScore})을 압도하여 한 대도 맞지 않고 승리할 수 있습니다.`;
+    } else if (p2ToP1.overwhelms) {
+      badge.style.display = "inline-flex";
+      badge.textContent = `⚠️ ${c2.name} 압도 위험 (상대 회피/제압 ${Math.round(p2ToP1.dodgeChance * 100)}%)`;
+      hint.textContent = `상대 압도 주의! ${c2.name}(전투력 ${p2ToP1.attScore})의 격차가 커서 공격이 빗나가거나 위압에 제압당할 수 있습니다.`;
+    } else {
+      badge.style.display = "none";
+      const diff = TIER_POWER[c2.tier] - TIER_POWER[c1.tier];
+      if (diff >= 1) {
+        hint.textContent = `난이도: 도전적 — ${c2.name}(${c2.tier})가 우세합니다 (전투력 ${p1ToP2.attScore} vs ${p2ToP1.attScore}).`;
+      } else if (diff === 0) {
+        hint.textContent = `난이도: 균형 잡힌 매치 — ${c1.tier}티어 대결 (전투력 ${p1ToP2.attScore} vs ${p2ToP1.attScore}).`;
+      } else {
+        hint.textContent = `난이도: 우세 — ${c1.name}(${c1.tier})가 유리합니다 (전투력 ${p1ToP2.attScore} vs ${p2ToP1.attScore}).`;
+      }
+    }
+  }
+
+  document.getElementById("selectP1").addEventListener("change", updateDifficultyHint);
+  document.getElementById("selectP2").addEventListener("change", updateDifficultyHint);
+
+  // ====== 전투 엔진 ======
+  function startBattle(broadcast = true) {
+    const c1 = characters.find(c => c.id === document.getElementById("selectP1").value) || characters[0];
+    const c2 = characters.find(c => c.id === document.getElementById("selectP2").value) || characters[1] || characters[0];
+    battle = {
+      turn: 1,
+      active: "p1",
+      over: false,
+      winner: null,
+      p1: { ...JSON.parse(JSON.stringify(c1)), curHp: c1.hp, curMp: c1.mp, guard: false },
+      p2: { ...JSON.parse(JSON.stringify(c2)), curHp: c2.hp, curMp: c2.mp, guard: false },
+      hitsTaken: { p1: 0, p2: 0 },
+      logs: (function() {
+        const base = [{ text: `⚔️ 전투 시작! ${c1.name}(${c1.tier}) vs ${c2.name}(${c2.tier})`, cls: "sys" }];
+        const m1 = getMatchupProfile(c1, c2);
+        const m2 = getMatchupProfile(c2, c1);
+        if (m1.overwhelms) {
+          base.push({ text: `⚡ 격차 발동: ${c1.name}의 압도적인 기세! 상대의 공격을 흘려내며 한 대도 안 맞고 압도할 수 있습니다.`, cls: "crit" });
+        } else if (m2.overwhelms) {
+          base.push({ text: `⚡ 격차 발동: ${c2.name}의 압도적인 위압! ${c1.name}은(는) 공격이 제압되거나 빗나갈 수 있습니다.`, cls: "crit" });
+        }
+        return base;
+      })()
+    };
+    renderBattle();
+    if (broadcast) pushRoomState();
+  }
+
+  function renderBattle() {
+    if (!battle) return;
+    ["p1", "p2"].forEach(side => {
+      const f = battle[side];
+      const cap = side.toUpperCase();
+      document.getElementById("img" + cap).src = f.avatar;
+      document.getElementById("name" + cap).textContent = f.name;
+      document.getElementById("src" + cap).textContent = f.source;
+      const tb = document.getElementById("tier" + cap);
+      tb.textContent = f.tier;
+      tb.className = "tier-badge tier-" + f.tier;
+      document.getElementById("hpText" + cap).textContent = `${Math.max(0, f.curHp)} / ${f.hp}`;
+      document.getElementById("mpText" + cap).textContent = `${Math.max(0, f.curMp)} / ${f.mp}`;
+      document.getElementById("hpBar" + cap).style.width = `${Math.max(0, Math.min(100, (f.curHp / f.hp) * 100))}%`;
+      document.getElementById("mpBar" + cap).style.width = `${Math.max(0, Math.min(100, (f.curMp / f.mp) * 100))}%`;
+      document.getElementById("box" + cap).classList.toggle("active-turn", !battle.over && battle.active === side);
+    });
+
+    const ti = document.getElementById("turnIndicator");
+    if (battle.over) {
+      ti.textContent = `승리: ${battle[battle.winner].name}`;
+    } else {
+      ti.textContent = `턴 ${battle.turn} · ${battle[battle.active].name}`;
+    }
+
+    const activeF = battle[battle.active];
+    const isMyTurn = canControlCurrentTurn();
+    const roleTag = myRole === "host" ? " [내 역할: P1 호스트]" : (myRole === "guest" ? " [내 역할: P2 게스트]" : "");
+
+    document.getElementById("actionTitle").textContent = battle.over
+      ? "전투 종료 — 다시 시작할 수 있습니다"
+      : (isMyTurn
+          ? `${activeF.name}의 행동 선택${roleTag}`
+          : `상대방(${activeF.name})의 턴 대기 중...${roleTag}`);
+
+    const grid = document.getElementById("skillsGrid");
+    grid.innerHTML = activeF.skills.map((s, idx) => `
+      <button type="button" class="skill-btn" data-skill="${idx}" ${(battle.over || !isMyTurn || activeF.curMp < s.mp) ? "disabled" : ""}>
+        <div class="s-top">
+          <span>${escapeAttr(s.name)}</span>
+          <span style="color:var(--accent-2);">${s.mp > 0 ? s.mp + " MP" : "무료"}</span>
+        </div>
+        <div class="s-desc">위력 ×${s.power} · ${escapeAttr(s.desc)}</div>
+      </button>
+    `).join("");
+
+    grid.querySelectorAll("[data-skill]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!canControlCurrentTurn()) {
+          showToast("상대방의 턴입니다!");
+          return;
+        }
+        executeSkill(parseInt(btn.getAttribute("data-skill"), 10));
+      });
+    });
+
+    document.getElementById("btnDefend").disabled = battle.over || !isMyTurn;
+    document.getElementById("btnAutoP2").disabled = battle.over || Boolean(myRole);
+
+    if (battle.over) {
+      stopTurnTimer();
+    } else {
+      startTurnTimer();
+    }
+
+    const logEl = document.getElementById("battleLog");
+    logEl.innerHTML = battle.logs.map(l => `<div class="log-entry ${l.cls || ""}">${escapeAttr(l.text)}</div>`).join("");
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function triggerFx(attackerSide, defenderSide, dmg, isCrit, skillName) {
+    const stage = document.getElementById("arenaStage");
+    const attBox = document.getElementById("box" + attackerSide.toUpperCase());
+    const defBox = document.getElementById("box" + defenderSide.toUpperCase());
+
+    attBox.classList.add(attackerSide === "p1" ? "lunge-right" : "lunge-left");
+    setTimeout(() => attBox.classList.remove("lunge-right", "lunge-left"), 200);
+
+    stage.classList.remove("shake");
+    void stage.offsetWidth;
+    stage.classList.add("shake");
+
+    const floater = document.createElement("div");
+    floater.className = "floating-dmg";
+    floater.style.color = isCrit ? "#ffd166" : "#ff4d6d";
+    floater.textContent = (isCrit ? "CRIT! -" : "-") + dmg;
+    defBox.appendChild(floater);
+    setTimeout(() => floater.remove(), 980);
+
+    if (skillName && isCrit) {
+      const banner = document.getElementById("cutinBanner");
+      document.getElementById("cutinText").textContent = skillName;
+      banner.classList.add("show");
+      setTimeout(() => banner.classList.remove("show"), 650);
+    }
+    playHitSound(isCrit);
+  }
+
+  function executeSkill(skillIndex, broadcast = true) {
+    if (!battle || battle.over) return;
+    const attSide = battle.active;
+    const defSide = attSide === "p1" ? "p2" : "p1";
+    const att = battle[attSide];
+    const def = battle[defSide];
+    const sk = att.skills[skillIndex] || att.skills[0];
+
+    if (att.curMp < sk.mp) {
+      showToast("MP가 부족합니다!");
+      return;
+    }
+
+    att.curMp = Math.max(0, att.curMp - sk.mp);
+    if (!battle.hitsTaken) battle.hitsTaken = { p1: 0, p2: 0 };
+
+    const defProfile = getMatchupProfile(def, att);
+    const attProfile = getMatchupProfile(att, def);
+    const evadedOrOverwhelmed = !def.guard && (Math.random() < defProfile.dodgeChance);
+
+    let dmg = 0;
+    let isCrit = false;
+
+    if (evadedOrOverwhelmed) {
+      dmg = 0;
+      const reason = defProfile.overwhelms
+        ? `${def.name}이(가) 압도적인 격차로 ${att.name}의 「${sk.name}」을(를) 가볍게 회피·제압했다! (피해 0)`
+        : `${def.name}이(가) 몸을 날려 ${att.name}의 「${sk.name}」을(를) 완벽히 회피했다! (피해 0)`;
+      battle.logs.push({
+        text: `[턴 ${battle.turn}] ${reason}`,
+        cls: "sys"
+      });
+      const defBox = document.getElementById("box" + defSide.toUpperCase());
+      const floater = document.createElement("div");
+      floater.className = "floating-dmg";
+      floater.style.color = "#72efdd";
+      floater.textContent = defProfile.overwhelms ? "압도 회피!" : "MISS!";
+      defBox.appendChild(floater);
+      setTimeout(() => floater.remove(), 980);
+      playHitSound(false);
+    } else {
+      isCrit = Math.random() < (sk.power >= 1.7 ? (attProfile.overwhelms ? 0.42 : 0.3) : (attProfile.overwhelms ? 0.26 : 0.16));
+      const variance = 0.88 + Math.random() * 0.24;
+      let rawDmg = Math.round(att.atk * sk.power * attProfile.dmgMult * variance * (isCrit ? 1.55 : 1));
+      if (def.guard) {
+        rawDmg = Math.round(rawDmg * 0.45);
+        def.guard = false;
+      }
+      dmg = applyDefenseMitigation(rawDmg, att, def);
+      def.curHp = Math.max(0, def.curHp - dmg);
+      battle.hitsTaken[defSide] = (battle.hitsTaken[defSide] || 0) + 1;
+
+      const overTxt = attProfile.overwhelms ? " [압도 일격!]" : "";
+      const critTxt = isCrit ? " [치명타!]" : "";
+      battle.logs.push({
+        text: `[턴 ${battle.turn}] ${att.name}의 「${sk.name}」! ${def.name}에게 ${dmg} 피해${overTxt}${critTxt}`,
+        cls: (isCrit || attProfile.overwhelms) ? "crit" : ""
+      });
+
+      triggerFx(attSide, defSide, dmg, isCrit, sk.name);
+    }
+
+    if (def.curHp <= 0) {
+      battle.over = true;
+      battle.winner = attSide;
+      const noHitWin = (battle.hitsTaken[attSide] || 0) === 0;
+      if (noHitWin) {
+        battle.logs.push({ text: `⚡ 완벽한 압도(NO-HIT)! ${att.name}이(가) 단 한 대도 맞지 않고 ${def.name}을(를) 격파했습니다!`, cls: "ko" });
+      } else {
+        battle.logs.push({ text: `🏆 ${def.name} 전투 불능! ${att.name}의 승리!`, cls: "ko" });
+      }
+    } else {
+      battle.active = defSide;
+      if (attSide === "p2") battle.turn += 1;
+      // 턴 시작 시 소량 MP 회복
+      battle[battle.active].curMp = Math.min(battle[battle.active].mp, battle[battle.active].curMp + 6);
+    }
+    renderBattle();
+    if (broadcast) pushRoomState();
+  }
+
+  document.getElementById("btnDefend").addEventListener("click", () => {
+    if (!battle || battle.over) return;
+    if (!canControlCurrentTurn()) {
+      showToast("상대방의 턴입니다!");
+      return;
+    }
+    const side = battle.active;
+    const f = battle[side];
+    f.guard = true;
+    f.curMp = Math.min(f.mp, f.curMp + 20);
+    battle.logs.push({ text: `[턴 ${battle.turn}] ${f.name}이(가) 방어 태세를 취하고 기력을 +20 회복했다.`, cls: "sys" });
+    battle.active = side === "p1" ? "p2" : "p1";
+    if (side === "p2") battle.turn += 1;
+    renderBattle();
+    pushRoomState();
+  });
+
+  document.getElementById("btnAutoP2").addEventListener("click", () => {
+    if (!battle || battle.over) return;
+    const f = battle[battle.active];
+    const usable = f.skills.map((s, i) => ({ s, i })).filter(x => f.curMp >= x.s.mp);
+    if (usable.length === 0) {
+      document.getElementById("btnDefend").click();
+      return;
+    }
+    const pick = usable[Math.floor(Math.random() * usable.length)];
+    executeSkill(pick.i);
+  });
+
+  document.getElementById("btnStartBattle").addEventListener("click", () => startBattle(true));
+
+  document.getElementById("btnCopyLog").addEventListener("click", () => {
+    if (!battle) return;
+    const header = `**[RP ARENA 전투 로그]** ${battle.p1.name}(${battle.p1.hp}HP) vs ${battle.p2.name}(${battle.p2.hp}HP)`;
+    const lines = battle.logs.slice(-10).map(l => "> " + l.text).join("\n");
+    const status = `\n**현재 상태:** ${battle.p1.name} (${battle.p1.curHp}/${battle.p1.hp} HP) | ${battle.p2.name} (${battle.p2.curHp}/${battle.p2.hp} HP)`;
+    navigator.clipboard.writeText(header + "\n" + lines + status)
+      .then(() => showToast("디스코드 RP 로그가 복사되었습니다!"))
+      .catch(() => showToast("복사 권한이 없어 수동으로 복사해 주세요."));
+  });
+
+  // ====== 실시간 P2P 방 코드 & 동기화 (PeerJS WebRTC + BroadcastChannel) ======
+  let peer = null;
+  let conn = null;
+  let myRole = null; // "host" (P1) | "guest" (P2) | null
+
+  // 채팅은 전투 상태, 전투 로그, 내보내기 코드와 분리한다.
+  const chat = {
+    toggle: document.getElementById("chatToggle"),
+    panel: document.getElementById("chatPanel"),
+    close: document.getElementById("chatClose"),
+    unread: document.getElementById("chatUnread"),
+    status: document.getElementById("chatStatus"),
+    log: document.getElementById("chatLog"),
+    form: document.getElementById("chatForm"),
+    side: document.getElementById("chatSide"),
+    identity: document.getElementById("chatIdentity"),
+    input: document.getElementById("chatInput"),
+    count: document.getElementById("chatCount"),
+    send: document.getElementById("chatSend")
+  };
+  let tabChatReady = false;
+  let unreadCount = 0;
+
+  function chatSide() {
+    if (!myRole) return chat.side.value;
+    return myRole === "host" ? "p1" : "p2";
+  }
+
+  function chatName(side) {
+    return side.toUpperCase() + (battle?.[side]?.name ? " · " + battle[side].name : "");
+  }
+
+  function canSendChat() {
+    return !myRole || conn?.open || (bc && tabChatReady);
+  }
+
+  function updateChatInput() {
+    chat.count.textContent = chat.input.value.length + " / " + chat.input.maxLength;
+    chat.send.disabled = !canSendChat() || !chat.input.value.trim();
+    chat.input.style.height = "auto";
+    if (!chat.panel.hidden) chat.input.style.height = (chat.input.scrollHeight + 2) + "px";
+  }
+
+  function updateChatStatus() {
+    const online = Boolean(myRole);
+    const waiting = online && !canSendChat();
+    chat.status.dataset.state = !online ? "local" : waiting ? "waiting" : "ready";
+    chat.status.textContent = !online ? "로컬 · 이 화면에서만 표시" :
+      "방 " + roomCode + (waiting ? " · 상대 연결 대기 중" : " · 연결됨");
+    chat.log.dataset.empty = !online ? "P1 또는 P2를 선택해 대화해 보세요." :
+      waiting ? "상대가 연결되면 채팅할 수 있습니다." : "첫 메시지를 보내 보세요.";
+    chat.side.hidden = online;
+    chat.identity.hidden = !online;
+    if (online) {
+      chat.identity.dataset.side = chatSide();
+      chat.identity.textContent = chatName(chatSide());
+    } else {
+      for (const option of chat.side.options) option.textContent = chatName(option.value);
+    }
+    chat.input.placeholder = waiting ? "상대 연결 대기 중" : "메시지 입력";
+    updateChatInput();
+  }
+
+  function setChatUnread(value) {
+    unreadCount = value;
+    chat.unread.hidden = !value;
+    chat.unread.textContent = value > 99 ? "99+" : String(value);
+  }
+
+  function setChatOpen(open) {
+    chat.panel.hidden = !open;
+    chat.toggle.hidden = open;
+    chat.toggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      setChatUnread(0);
+      updateChatStatus();
+      chat.log.scrollTop = chat.log.scrollHeight;
+      chat.input.focus({ preventScroll: true });
+    } else {
+      chat.toggle.focus({ preventScroll: true });
+    }
+  }
+
+  function resetChat() {
+    chat.log.replaceChildren();
+    chat.input.value = "";
+    chat.side.value = "p1";
+    setChatUnread(0);
+    updateChatStatus();
+  }
+
+  function appendChat(side, text, incoming) {
+    const follow = !incoming || chat.log.scrollHeight - chat.log.scrollTop - chat.log.clientHeight < 40;
+    const line = document.createElement("div");
+    line.className = "chat-line" + ((myRole ? !incoming : side === "p1") ? " mine" : "");
+    const meta = document.createElement("div");
+    meta.className = "chat-meta";
+    const name = document.createElement("b");
+    name.dataset.side = side;
+    name.textContent = chatName(side);
+    const time = document.createElement("time");
+    const now = new Date();
+    time.dateTime = now.toISOString();
+    time.textContent = now.toTimeString().slice(0, 5);
+    meta.append(name, time);
+    const message = document.createElement("p");
+    message.dir = "auto";
+    message.textContent = text;
+    line.append(meta, message);
+    chat.log.append(line);
+    if (chat.log.childElementCount > 300) chat.log.firstElementChild.remove();
+    if (follow) chat.log.scrollTop = chat.log.scrollHeight;
+    if (incoming && chat.panel.hidden) setChatUnread(unreadCount + 1);
+  }
+
+  // 같은 브라우저의 다른 탭도 상대 접속이 확인된 뒤에만 사용한다.
+  function announceTabChat(action) {
+    if (!bc || !myRole) return;
+    try { bc.postMessage({ type: "CHAT_PRESENCE", action, role: myRole }); } catch (e) {}
+  }
+
+  function handleTabPresence(data) {
+    if (!myRole || data.role !== (myRole === "host" ? "guest" : "host")) return;
+    if (!["hello", "ready", "bye"].includes(data.action)) return;
+    tabChatReady = data.action !== "bye";
+    if (data.action === "hello") announceTabChat("ready");
+    updateChatStatus();
+  }
+
+  function leaveTabChat() {
+    announceTabChat("bye");
+    tabChatReady = false;
+  }
+
+  window.addEventListener("pagehide", leaveTabChat);
+  window.addEventListener("pageshow", () => announceTabChat("hello"));
+
+  function receiveChat(data) {
+    if (!myRole || data.room !== roomCode || data.role !== (myRole === "host" ? "guest" : "host")) return;
+    if (typeof data.text !== "string" || data.text.length > chat.input.maxLength || !data.text.trim()) return;
+    appendChat(myRole === "host" ? "p2" : "p1", data.text.trim(), true);
+  }
+
+  chat.toggle.addEventListener("click", () => setChatOpen(true));
+  chat.close.addEventListener("click", () => setChatOpen(false));
+  chat.input.addEventListener("input", updateChatInput);
+  chat.panel.addEventListener("keydown", e => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Escape") {
+      setChatOpen(false);
+    } else if (e.target === chat.input && e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat && !chat.send.disabled) chat.form.requestSubmit();
+    }
+  });
+  chat.form.addEventListener("submit", e => {
+    e.preventDefault();
+    const text = chat.input.value.trim();
+    if (!text || text.length > chat.input.maxLength || !canSendChat()) return;
+    if (myRole) {
+      const packet = { type: "CHAT", room: roomCode, role: myRole, text };
+      try {
+        // 두 경로가 동시에 연결된 경우에도 한 번만 보낸다.
+        if (conn?.open) conn.send(packet);
+        else bc.postMessage(packet);
+      } catch (err) {
+        showToast("메시지를 보내지 못했습니다. 연결을 확인해 주세요.");
+        return;
+      }
+    }
+    appendChat(chatSide(), text, false);
+    chat.input.value = "";
+    updateChatInput();
+    chat.input.focus({ preventScroll: true });
+  });
+
+  function setNetStatus(text, color = "var(--muted)", showLeave = false) {
+    const el = document.getElementById("netStatusText");
+    const leaveBtn = document.getElementById("btnLeaveRoom");
+    if (el) {
+      el.textContent = text;
+      el.style.color = color;
+    }
+    if (leaveBtn) leaveBtn.style.display = showLeave ? "inline-flex" : "none";
+  }
+
+  function disconnectRoom() {
+    leaveTabChat();
+    if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    if (bc) { try { bc.close(); } catch (e) {} bc = null; }
+    roomCode = null;
+    myRole = null;
+    resetChat();
+    document.getElementById("roomBadge").textContent = "모드: 로컬 PVP / AI 연습";
+    setNetStatus("⚪ 오프라인 / 로컬 모드 (방 생성 또는 참가 시 실시간 연결)", "var(--muted)", false);
+    showToast("방을 나갔습니다. 로컬 모드로 전환되었습니다.");
+  }
+
+  document.getElementById("btnLeaveRoom").addEventListener("click", () => disconnectRoom());
+
+  function switchToArenaTab() {
+    document.querySelectorAll("#mainNav button").forEach(b => b.classList.remove("active"));
+    const ab = document.querySelector('#mainNav button[data-tab="arena"]');
+    if (ab) ab.classList.add("active");
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const av = document.getElementById("view-arena");
+    if (av) av.classList.add("active");
+  }
+
+  function handleIncomingPacket(data) {
+    if (!data || !data.type) return;
+    if (data.type === "STATE" && data.battle) {
+      battle = data.battle;
+      renderBattle();
+      showToast("상대방의 턴이 실시간 동기화되었습니다!");
+    } else if (data.type === "GUEST_CHAR" && myRole === "host" && data.char) {
+      // 게스트가 보낸 캐릭터를 호스트의 P2로 등록하고 전투 시작
+      const guestChar = data.char;
+      if (!characters.some(c => c.id === guestChar.id)) {
+        characters.push(guestChar);
+        saveChars();
+        renderCharList();
+        renderSelectors();
+      }
+      document.getElementById("selectP2").value = guestChar.id;
+      updateDifficultyHint();
+      startBattle(true);
+      switchToArenaTab();
+      showToast(`상대방 [${guestChar.name}] 입장 완료! 실시간 전투 시작!`);
+    }
+  }
+
+  function setupConn(activeConn) {
+    conn = activeConn;
+    conn.on("data", data => {
+      if (conn === activeConn) handleIncomingPacket(data);
+    });
+    conn.on("open", () => {
+      if (conn !== activeConn) return;
+      updateChatStatus();
+      if (myRole === "host") {
+        document.getElementById("roomBadge").textContent = `실시간 P1(호스트) · ${roomCode}`;
+        setNetStatus(`🟢 방 [${roomCode}] 상대방 연결됨! (P1 조작)`, "var(--green)", true);
+      } else if (myRole === "guest") {
+        document.getElementById("roomBadge").textContent = `실시간 P2(게스트) · ${roomCode}`;
+        setNetStatus(`🟢 방 [${roomCode}] 연결 성공! (P2 조작)`, "var(--green)", true);
+        // 내 P1 선택 캐릭터를 호스트의 P2로 전송
+        const myChar = characters.find(c => c.id === document.getElementById("selectP1").value) || characters[0];
+        if (myChar) conn.send({ type: "GUEST_CHAR", char: myChar });
+        switchToArenaTab();
+        showToast(`방 [${roomCode}] 실시간 연결 완료!`);
+      }
+    });
+    conn.on("close", () => {
+      if (conn !== activeConn) return;
+      conn = null;
+      updateChatStatus();
+      setNetStatus(`🟡 방 [${roomCode}] 상대방 연결이 끊어졌습니다.`, "var(--gold)", true);
+      showToast("상대방 연결이 끊어졌습니다.");
+    });
+    conn.on("error", () => {
+      if (conn !== activeConn) return;
+      updateChatStatus();
+      setNetStatus(`🔴 실시간 연결 오류 (디스코드 상태 코드 복사를 이용하세요)`, "var(--danger)", true);
+    });
+  }
+
+  function connectChannel(code) {
+    if (bc) bc.close();
+    roomCode = code;
+    try {
+      bc = new BroadcastChannel("rp_arena_" + code);
+      bc.onmessage = ev => {
+        if (ev.target !== bc) return;
+        if (ev.data?.type === "CHAT_PRESENCE") {
+          handleTabPresence(ev.data);
+          return;
+        }
+        handleIncomingPacket(ev.data);
+      };
+      announceTabChat("hello");
+    } catch (e) {}
+    updateChatStatus();
+    syncMatchupSelectPermissions();
+  }
+
+  function pushRoomState() {
+    if (!battle) return;
+    if (conn && conn.open) {
+      try { conn.send({ type: "STATE", battle }); } catch (e) {}
+    }
+    if (bc) {
+      bc.postMessage({ type: "STATE", battle });
+    }
+  }
+
+  document.getElementById("btnCreateRoom").addEventListener("click", () => {
+    disconnectRoom();
+    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    document.getElementById("hostRoomCode").textContent = code;
+    myRole = "host";
+    roomCode = code;
+    connectChannel(code);
+    document.getElementById("roomBadge").textContent = `대기 중(P1) · ${code}`;
+    setNetStatus(`🟡 방 [${code}] 생성됨 — 상대방 입장을 기다리는 중...`, "var(--gold)", true);
+
+    if (typeof Peer === "undefined") {
+      setNetStatus(`🟡 같은 브라우저 탭 동기화 활성화 [${code}] (외부 네트워크 P2P는 인터넷 연결 필요)`, "var(--gold)", true);
+      showToast(`방 코드 [${code}] 생성 완료!`);
+      return;
+    }
+
+    try {
+      peer = new Peer("rp-arena-v12-" + code);
+      peer.on("open", () => {
+        setNetStatus(`🟢 방 [${code}] 실시간 대기 중 — 이 코드를 상대방에게 보내세요!`, "var(--green)", true);
+        showToast(`실시간 방 [${code}] 생성 완료!`);
+      });
+      peer.on("connection", incoming => {
+        setupConn(incoming);
+      });
+      peer.on("error", err => {
+        setNetStatus(`🔴 방 생성 오류: ${err.type || "네트워크 확인 필요"}`, "var(--danger)", true);
+      });
+    } catch (e) {
+      setNetStatus(`🟡 로컬 다중 탭 동기화 모드로 전환됨 [${code}]`, "var(--gold)", true);
+    }
+  });
+
+  document.getElementById("btnCopyRoomCode").addEventListener("click", () => {
+    const code = document.getElementById("hostRoomCode").textContent.trim();
+    if (code === "------") {
+      showToast("먼저 실시간 방을 만들어 주세요.");
+      return;
+    }
+    navigator.clipboard.writeText(code).then(() => showToast("방 코드 복사 완료!"));
+  });
+
+  document.getElementById("btnJoinRoom").addEventListener("click", () => {
+    const code = document.getElementById("joinRoomInput").value.trim().toUpperCase();
+    if (code.length < 4) {
+      showToast("올바른 방 코드를 입력해 주세요.");
+      return;
+    }
+    disconnectRoom();
+    myRole = "guest";
+    roomCode = code;
+    connectChannel(code);
+    setNetStatus(`🟡 방 [${code}]에 실시간 연결 시도 중...`, "var(--gold)", true);
+
+    if (typeof Peer === "undefined") {
+      document.getElementById("roomBadge").textContent = `방 코드: ${code}`;
+      showToast(`로컬 탭 방 [${code}]에 참가했습니다!`);
+      return;
+    }
+
+    try {
+      peer = new Peer();
+      peer.on("open", () => {
+        const outgoing = peer.connect("rp-arena-v12-" + code, { reliable: true });
+        setupConn(outgoing);
+      });
+      peer.on("error", err => {
+        setNetStatus(`🔴 방 참가 실패: 코드를 확인하세요 (${err.type || "연결 오류"})`, "var(--danger)", true);
+        showToast("방 참가에 실패했습니다. 코드가 맞는지 확인하세요.");
+      });
+    } catch (e) {
+      setNetStatus(`🟡 로컬 탭 동기화 모드로 참가함 [${code}]`, "var(--gold)", true);
+    }
+  });
+
+  document.getElementById("btnExportState").addEventListener("click", () => {
+    if (!battle) return;
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(battle))));
+    document.getElementById("stateCodeArea").value = encoded;
+    navigator.clipboard.writeText(encoded).then(() => showToast("전투 상태 코드가 복사되었습니다!"));
+  });
+
+  document.getElementById("btnImportState").addEventListener("click", () => {
+    const raw = document.getElementById("stateCodeArea").value.trim();
+    if (!raw) {
+      showToast("불러올 코드를 붙여넣어 주세요.");
+      return;
+    }
+    try {
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      if (decoded && decoded.p1 && decoded.p2) {
+        battle = decoded;
+        renderBattle();
+        showToast("전투 상태를 성공적으로 불러왔습니다!");
+      }
+    } catch (e) {
+      showToast("유효하지 않은 상태 코드입니다.");
+    }
+  });
+
+  // ====== 초기 구동 ======
+  loadChars();
+  resetForm();
+  renderCharList();
+  renderSelectors();
+  startBattle(false);
+// =========================================================================
+  // 림버스 컴퍼니 코인 · 합(合) · 정신력(-45 ~ +45) 시스템 오버레이
+  // =========================================================================
+  const SANITY_MIN = -45;
+  const SANITY_MAX = 45;
+
+  function clampSanity(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(SANITY_MIN, Math.min(SANITY_MAX, Math.round(n)));
+  }
+
+  // 정신력에 따른 앞면 확률: 0일 때 50%, +45일 때 95%, -45일 때 5%
+  function getHeadsChanceFromSanity(sanity) {
+    const s = clampSanity(sanity);
+    return Math.max(0.05, Math.min(0.95, 0.5 + s * 0.01));
+  }
+
+  function getSanityLabel(sanity) {
+    const s = clampSanity(sanity);
+    const headsPct = Math.round(getHeadsChanceFromSanity(s) * 100);
+    let state = "보통";
+    if (s >= 30) state = "고양/침착";
+    else if (s >= 10) state = "안정";
+    else if (s <= -30) state = "패닉 임박";
+    else if (s <= -10) state = "동요";
+    return `${s > 0 ? "+" + s : s} (${state} · 앞면 ${headsPct}%)`;
+  }
+
+  // 스킬의 위력(power)과 캐릭터 공격력/티어에 따라 최소값과 최대값을 딱 정함
+  function computeSkillMinMax(fighter, skill) {
+    const baseAtk = Math.max(1, Number(fighter.atk) || 20);
+    const pow = Math.max(0.5, Number(skill.power) || 1.0);
+    const tierMultMap = { GOD: 18, COSMIC: 14, S: 1.0, A: 0.9, B: 0.8, C: 0.72, D: 0.65 };
+    const tMult = tierMultMap[fighter.tier] || 0.85;
+
+    const coins = pow >= 2.2 ? 4 : (pow >= 1.65 ? 3 : 2);
+    const isMinusCoin = Boolean(skill.minusCoin) || (clampSanity(fighter.sanity) <= -25 && pow >= 1.8 && Math.abs(hashSeed(skill.name)) % 3 === 0);
+
+    const scaledBase = Math.max(2, Math.round(baseAtk * pow * 0.35 * tMult));
+    const coinDelta = Math.max(1, Math.round(baseAtk * pow * 0.16 * tMult));
+
+    if (isMinusCoin) {
+      const maxVal = scaledBase + coinDelta * coins;
+      const minVal = Math.max(1, maxVal - coinDelta * coins);
+      return { coins, coinPower: coinDelta, basePower: maxVal, minVal, maxVal, isMinusCoin: true };
+    } else {
+      const minVal = scaledBase;
+      const maxVal = minVal + coinDelta * coins;
+      return { coins, coinPower: coinDelta, basePower: minVal, minVal, maxVal, isMinusCoin: false };
+    }
+  }
+
+  // 정신력에 따라 코인 토스를 진행해 최소값과 최대값 사이의 값을 산출
+  function rollLimbusSkillValue(fighter, skill) {
+    const spec = computeSkillMinMax(fighter, skill);
+    const pHeads = getHeadsChanceFromSanity(fighter.sanity);
+    const rolls = [];
+    let currentPower = spec.basePower;
+
+    for (let i = 0; i < spec.coins; i++) {
+      const isHeads = Math.random() < pHeads;
+      if (spec.isMinusCoin) {
+        if (isHeads) currentPower = Math.max(spec.minVal, currentPower - spec.coinPower);
+      } else {
+        if (isHeads) currentPower = Math.min(spec.maxVal, currentPower + spec.coinPower);
+      }
+      rolls.push({ index: i + 1, isHeads, powerAfter: currentPower });
+    }
+
+    const finalVal = Math.max(spec.minVal, Math.min(spec.maxVal, currentPower));
+    return { spec, rolls, finalVal, headsCount: rolls.filter(r => r.isHeads).length };
+  }
+
+  function formatCoinPipsHtml(totalCoins, brokenCount, isMinus) {
+    const pips = [];
+    for (let i = 0; i < totalCoins; i++) {
+      const isBroken = i < brokenCount;
+      pips.push(`<span class="coin-pip ${isMinus ? "minus" : ""} ${isBroken ? "broken" : ""}">${isBroken ? "✕" : (isMinus ? "-" : "●")}</span>`);
+    }
+    return `<span class="coin-row">${pips.join("")}</span>`;
+  }
+
+  function resolveLimbusClash(p1Fighter, p1SkillIdx, p2Fighter, p2SkillIdx) {
+    const sk1 = p1Fighter.skills[p1SkillIdx] || p1Fighter.skills[0];
+    const sk2 = p2Fighter.skills[p2SkillIdx] || p2Fighter.skills[0];
+    const spec1 = computeSkillMinMax(p1Fighter, sk1);
+    const spec2 = computeSkillMinMax(p2Fighter, sk2);
+
+    let alive1 = spec1.coins;
+    let alive2 = spec2.coins;
+    let round = 0;
+    const roundLogs = [];
+    let winnerSide = null;
+
+    while (alive1 > 0 && alive2 > 0 && round < 12) {
+      round += 1;
+      const r1 = rollLimbusSkillValue(p1Fighter, sk1);
+      const r2 = rollLimbusSkillValue(p2Fighter, sk2);
+      const val1 = Math.max(spec1.minVal, Math.round(r1.finalVal * (alive1 / spec1.coins)));
+      const val2 = Math.max(spec2.minVal, Math.round(r2.finalVal * (alive2 / spec2.coins)));
+
+      if (val1 > val2) {
+        alive2 -= 1;
+        roundLogs.push(`합 ${round}회차: ${p1Fighter.name} [${val1}](앞면 ${r1.headsCount}/${spec1.coins}) > ${p2Fighter.name} [${val2}](앞면 ${r2.headsCount}/${spec2.coins}) → 상대 코인 1개 파괴! (남은 코인 ${alive2})`);
+      } else if (val2 > val1) {
+        alive1 -= 1;
+        roundLogs.push(`합 ${round}회차: ${p2Fighter.name} [${val2}](앞면 ${r2.headsCount}/${spec2.coins}) > ${p1Fighter.name} [${val1}](앞면 ${r1.headsCount}/${spec1.coins}) → 상대 코인 1개 파괴! (남은 코인 ${alive1})`);
+      } else {
+        roundLogs.push(`합 ${round}회차: 양측 [${val1}] 동점 → 코인 재투척!`);
+      }
+    }
+
+    if (alive1 > 0 && alive2 <= 0) winnerSide = "p1";
+    else if (alive2 > 0 && alive1 <= 0) winnerSide = "p2";
+    else {
+      const tie1 = rollLimbusSkillValue(p1Fighter, sk1).finalVal;
+      const tie2 = rollLimbusSkillValue(p2Fighter, sk2).finalVal;
+      winnerSide = tie1 >= tie2 ? "p1" : "p2";
+      roundLogs.push(`합 판정 결정: 최종 위력 ${tie1} vs ${tie2} → ${winnerSide === "p1" ? p1Fighter.name : p2Fighter.name} 우세!`);
+    }
+
+    return { winnerSide, loserSide: winnerSide === "p1" ? "p2" : "p1", rounds: round, roundLogs, spec1, spec2, alive1, alive2 };
+  }
+
+  function updateSanityUI() {
+    if (!battle) return;
+    ["p1", "p2"].forEach(side => {
+      const f = battle[side];
+      const sp = clampSanity(f.sanity || 0);
+      const cap = side.toUpperCase();
+      const txtEl = document.getElementById("spText" + cap);
+      const barEl = document.getElementById("spBar" + cap);
+      if (txtEl) txtEl.textContent = getSanityLabel(sp);
+      if (barEl) {
+        const pct = Math.max(0, Math.min(100, ((sp - SANITY_MIN) / (SANITY_MAX - SANITY_MIN)) * 100));
+        barEl.style.width = pct + "%";
+        barEl.className = "bar-fill mp-fill " + (sp > 5 ? "sanity-pos" : (sp < -5 ? "sanity-neg" : "sanity-neu"));
+      }
+    });
+  }
+
+  const _origStartBattle = startBattle;
+  startBattle = function(broadcast = true) {
+    _origStartBattle(false);
+    if (battle) {
+      battle.p1.sanity = 0;
+      battle.p2.sanity = 0;
+      battle.pendingClash = null;
+      battle.lastClash = null;
+    }
+    renderBattle();
+    if (broadcast) pushRoomState();
+  };
+
+  const _origRenderBattle = renderBattle;
+  renderBattle = function() {
+    if (!battle) return;
+    if (battle.p1.sanity === undefined) battle.p1.sanity = 0;
+    if (battle.p2.sanity === undefined) battle.p2.sanity = 0;
+
+    _origRenderBattle();
+    updateSanityUI();
+
+    const activeSide = battle.active;
+    const activeF = battle[activeSide];
+    const pendingBanner = document.getElementById("clashPendingBanner");
+    const grid = document.getElementById("skillsGrid");
+
+    if (battle.pendingClash && !battle.over) {
+      const firstFighter = battle[battle.pendingClash.side];
+      const firstSkill = firstFighter.skills[battle.pendingClash.skillIndex] || firstFighter.skills[0];
+      const fSpec = computeSkillMinMax(firstFighter, firstSkill);
+      if (pendingBanner) {
+        pendingBanner.style.display = "block";
+        pendingBanner.innerHTML = `⚔️ <strong>합(合) 대기 중!</strong> ${firstFighter.name}이(가) <strong>「${escapeAttr(firstSkill.name)}」</strong> [위력 ${fSpec.minVal}~${fSpec.maxVal}]를 장전했습니다. 이제 <strong>${activeF.name}</strong>의 스킬을 골라 합을 겨루세요!`;
+      }
+    } else if (pendingBanner) {
+      pendingBanner.style.display = "none";
+    }
+
+    if (grid && activeF && Array.isArray(activeF.skills)) {
+      const btns = grid.querySelectorAll("[data-skill]");
+      btns.forEach(btn => {
+        const idx = parseInt(btn.getAttribute("data-skill"), 10);
+        const sk = activeF.skills[idx];
+        if (!sk) return;
+        const spec = computeSkillMinMax(activeF, sk);
+        const descEl = btn.querySelector(".s-desc");
+        if (descEl) {
+          descEl.innerHTML = `<strong style="color:var(--gold);">합 위력 ${spec.minVal}~${spec.maxVal}</strong> ${formatCoinPipsHtml(spec.coins, 0, spec.isMinusCoin)} · ${escapeAttr(sk.desc)}`;
+        }
+      });
+    }
+
+    const summaryEl = document.getElementById("clashSummaryLabel");
+    const probEl = document.getElementById("clashProbLabel");
+    const detailEl = document.getElementById("clashRoundDetail");
+
+    if (battle.lastClash && summaryEl && detailEl) {
+      const lc = battle.lastClash;
+      summaryEl.innerHTML = `💥 ${lc.winnerName} 합 승리! (${lc.loserSkillName} 파괴 → ${lc.winnerSkillName} 적중)`;
+      if (probEl) {
+        probEl.textContent = `${lc.winnerName} 정신력 ${lc.winnerSanity >= 0 ? "+" + lc.winnerSanity : lc.winnerSanity} / ${lc.loserName} 정신력 ${lc.loserSanity >= 0 ? "+" + lc.loserSanity : lc.loserSanity}`;
+      }
+      detailEl.innerHTML = lc.roundLogs.map(line => `<div>• ${escapeAttr(line)}</div>`).join("");
+    } else if (summaryEl && detailEl) {
+      summaryEl.textContent = battle.pendingClash
+        ? `${battle[battle.pendingClash.side].name}의 스킬 대기 중 — 상대 스킬을 선택해 합을 개시하세요`
+        : "대기 중 — 스킬을 선택하면 합(合)이 진행됩니다";
+      if (probEl) probEl.textContent = "";
+    }
+  };
+
+  executeSkill = function(skillIndex, broadcast = true) {
+    if (!battle || battle.over) return;
+    const curSide = battle.active;
+    const curFighter = battle[curSide];
+    const sk = curFighter.skills[skillIndex] || curFighter.skills[0];
+
+    if (curFighter.curMp < sk.mp) {
+      showToast("MP가 부족합니다!");
+      return;
+    }
+
+    if (!battle.pendingClash) {
+      curFighter.curMp = Math.max(0, curFighter.curMp - sk.mp);
+      const spec = computeSkillMinMax(curFighter, sk);
+      battle.pendingClash = { side: curSide, skillIndex: skillIndex };
+      battle.logs.push({
+        text: `[턴 ${battle.turn}] ${curFighter.name}이(가) 「${sk.name}」 (위력 ${spec.minVal}~${spec.maxVal}, 코인 ${spec.coins}개)를 준비하고 합을 선언했습니다!`,
+        cls: "sys"
+      });
+      battle.active = curSide === "p1" ? "p2" : "p1";
+      renderBattle();
+      if (broadcast) pushRoomState();
+      return;
+    }
+
+    const firstSide = battle.pendingClash.side;
+    const firstIdx = battle.pendingClash.skillIndex;
+    const secondSide = curSide;
+    const secondIdx = skillIndex;
+
+    curFighter.curMp = Math.max(0, curFighter.curMp - sk.mp);
+    battle.pendingClash = null;
+
+    const f1 = battle[firstSide];
+    const f2 = battle[secondSide];
+    const s1 = f1.skills[firstIdx] || f1.skills[0];
+    const s2 = f2.skills[secondIdx] || f2.skills[0];
+
+    const clash = resolveLimbusClash(f1, firstIdx, f2, secondIdx);
+    const winSide = clash.winnerSide;
+    const loseSide = clash.loserSide;
+    const winner = battle[winSide];
+    const loser = battle[loseSide];
+    const winSkill = winSide === firstSide ? s1 : s2;
+    const loseSkill = loseSide === firstSide ? s1 : s2;
+
+    winner.sanity = clampSanity((winner.sanity || 0) + 10);
+    loser.sanity = clampSanity((loser.sanity || 0) - 12);
+
+    const winRoll = rollLimbusSkillValue(winner, winSkill);
+    const attProfile = getMatchupProfile(winner, loser);
+    const isCrit = winRoll.finalVal >= (winRoll.spec.maxVal - winRoll.spec.coinPower) || Math.random() < (attProfile.overwhelms ? 0.35 : 0.18);
+
+    const rawDmg = Math.round((winner.atk * 0.65 + winRoll.finalVal * 3.2) * attProfile.dmgMult * (isCrit ? 1.45 : 1.0));
+    const dmg = applyDefenseMitigation(rawDmg, winner, loser);
+    loser.curHp = Math.max(0, loser.curHp - dmg);
+    loser.sanity = clampSanity((loser.sanity || 0) - 5);
+
+    if (!battle.hitsTaken) battle.hitsTaken = { p1: 0, p2: 0 };
+    battle.hitsTaken[loseSide] = (battle.hitsTaken[loseSide] || 0) + 1;
+
+    battle.lastClash = {
+      winnerName: winner.name,
+      loserName: loser.name,
+      winnerSkillName: winSkill.name,
+      loserSkillName: loseSkill.name,
+      winnerSanity: winner.sanity,
+      loserSanity: loser.sanity,
+      roundLogs: clash.roundLogs
+    };
+
+    battle.logs.push({
+      text: `⚔️ [턴 ${battle.turn} 합 승리] ${winner.name}의 「${winSkill.name}」[${winRoll.finalVal}(${winRoll.spec.minVal}~${winRoll.spec.maxVal})]이(가) ${loser.name}의 「${loseSkill.name}」을(를) 부수고 ${dmg} 피해를 입혔습니다! (정신력 ${winner.name} ${winner.sanity >= 0 ? "+" + winner.sanity : winner.sanity} / ${loser.name} ${loser.sanity >= 0 ? "+" + loser.sanity : loser.sanity})`,
+      cls: "crit"
+    });
+
+    playClashAnimation(f1, s1, f2, s2, clash, winSide);
+    setTimeout(() => {
+      triggerFx(winSide, loseSide, dmg, isCrit, `${winSkill.name} (합 승리!)`);
+    }, 320);
+
+    if (loser.curHp <= 0) {
+      battle.over = true;
+      battle.winner = winSide;
+      battle.logs.push({ text: `🏆 ${loser.name} 전투 불능! ${winner.name}의 승리!`, cls: "ko" });
+    } else {
+      battle.turn += 1;
+      battle.active = firstSide;
+      battle[battle.active].curMp = Math.min(battle[battle.active].mp, battle[battle.active].curMp + 6);
+    }
+
+    renderBattle();
+    if (broadcast) pushRoomState();
+  };
+
+  const oldDefendBtn = document.getElementById("btnDefend");
+  const newDefendBtn = oldDefendBtn.cloneNode(true);
+  oldDefendBtn.replaceWith(newDefendBtn);
+  newDefendBtn.addEventListener("click", () => {
+    if (!battle || battle.over) return;
+    if (!canControlCurrentTurn()) {
+      showToast("상대방의 턴입니다!");
+      return;
+    }
+    const side = battle.active;
+    const f = battle[side];
+    f.guard = true;
+    f.curMp = Math.min(f.mp, f.curMp + 20);
+    f.sanity = clampSanity((f.sanity || 0) + 6);
+
+    if (battle.pendingClash) {
+      const otherSide = battle.pendingClash.side;
+      const otherIdx = battle.pendingClash.skillIndex;
+      const otherFighter = battle[otherSide];
+      const otherSkill = otherFighter.skills[otherIdx] || otherFighter.skills[0];
+      const oRoll = rollLimbusSkillValue(otherFighter, otherSkill);
+      const rawDmg = Math.max(1, Math.round(oRoll.finalVal * 1.4));
+      const dmg = applyDefenseMitigation(rawDmg, otherFighter, f);
+      f.curHp = Math.max(0, f.curHp - dmg);
+      battle.pendingClash = null;
+      battle.logs.push({
+        text: `[턴 ${battle.turn}] ${f.name}이(가) 방어(정신력 +6, MP +20)하며 ${otherFighter.name}의 「${otherSkill.name}」[${oRoll.finalVal}]을(를) 받아내 ${dmg} 피해를 입었습니다.`,
+        cls: "sys"
+      });
+      if (f.curHp <= 0) {
+        battle.over = true;
+        battle.winner = otherSide;
+        battle.logs.push({ text: `🏆 ${f.name} 전투 불능! ${otherFighter.name}의 승리!`, cls: "ko" });
+      } else {
+        battle.turn += 1;
+        battle.active = otherSide;
+      }
+    } else {
+      battle.logs.push({
+        text: `[턴 ${battle.turn}] ${f.name}이(가) 방어 태세를 취하고 기력 +20, 정신력 +6을 얻었습니다.`,
+        cls: "sys"
+      });
+      battle.active = side === "p1" ? "p2" : "p1";
+      if (side === "p2") battle.turn += 1;
+    }
+    renderBattle();
+    pushRoomState();
+  });
+
+  // ====== 합(合) 충돌 & 코인 파괴 애니메이션 재생기 ======
+  let _clashAnimTimer = null;
+  function playClashAnimation(f1, s1, f2, s2, clashResult, winSide) {
+    const overlay = document.getElementById("clashOverlay");
+    const stage = document.getElementById("arenaStage");
+    const box1 = document.getElementById("boxP1");
+    const box2 = document.getElementById("boxP2");
+    const c1 = document.getElementById("clashCardP1");
+    const c2 = document.getElementById("clashCardP2");
+    const spark = document.getElementById("clashSpark");
+    const msgEl = document.getElementById("clashOverlayMsg");
+    if (!overlay || !c1 || !c2 || !msgEl) return;
+
+    document.getElementById("clashNameP1").textContent = f1.name;
+    document.getElementById("clashSkillP1").textContent = `「${s1.name}」 (${clashResult.spec1.minVal}~${clashResult.spec1.maxVal})`;
+    document.getElementById("clashCoinsP1").innerHTML = formatCoinPipsHtml(clashResult.spec1.coins, clashResult.spec1.coins - clashResult.alive1, clashResult.spec1.isMinusCoin);
+
+    document.getElementById("clashNameP2").textContent = f2.name;
+    document.getElementById("clashSkillP2").textContent = `「${s2.name}」 (${clashResult.spec2.minVal}~${clashResult.spec2.maxVal})`;
+    document.getElementById("clashCoinsP2").innerHTML = formatCoinPipsHtml(clashResult.spec2.coins, clashResult.spec2.coins - clashResult.alive2, clashResult.spec2.isMinusCoin);
+
+    const winnerName = winSide === "p1" ? f1.name : f2.name;
+    const loserSkillName = winSide === "p1" ? s2.name : s1.name;
+    c1.className = "clash-combatant " + (winSide === "p1" ? "clash-win" : "clash-lose");
+    c2.className = "clash-combatant " + (winSide === "p2" ? "clash-win" : "clash-lose");
+    if (spark) spark.textContent = `⚡ ${clashResult.rounds}합 충돌!`;
+    msgEl.innerHTML = `💥 <span class="coin-shatter">[${escapeAttr(loserSkillName)} 코인 파괴!]</span> → <strong>${escapeAttr(winnerName)}</strong> 합 승리!`;
+
+    if (box1) { box1.classList.remove("clash-left-in"); void box1.offsetWidth; box1.classList.add("clash-left-in"); }
+    if (box2) { box2.classList.remove("clash-right-in"); void box2.offsetWidth; box2.classList.add("clash-right-in"); }
+    if (stage) { stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake"); }
+
+    overlay.classList.add("show");
+    clearTimeout(_clashAnimTimer);
+    _clashAnimTimer = setTimeout(() => {
+      overlay.classList.remove("show");
+      if (box1) box1.classList.remove("clash-left-in");
+      if (box2) box2.classList.remove("clash-right-in");
+    }, 1350);
+  }
+
+  // ====== 호스트 전용 P1/P2 매치업 지정 잠금 & 게스트 매치업 변경 차단 ======
+  function syncMatchupSelectPermissions() {
+    const s1 = document.getElementById("selectP1");
+    const s2 = document.getElementById("selectP2");
+    const startBtn = document.getElementById("btnStartBattle");
+    const isGuestLocked = (myRole === "guest");
+    const isHost = (myRole === "host");
+
+    if (s1) {
+      s1.disabled = isGuestLocked;
+      s1.title = isGuestLocked ? "게스트는 호스트가 지정한 매치업을 변경할 수 없습니다." : "";
+    }
+    if (s2) {
+      s2.disabled = isGuestLocked;
+      s2.title = isGuestLocked ? "게스트는 상대(P2) 캐릭터를 지정할 수 없습니다." : "";
+    }
+    if (startBtn) {
+      startBtn.disabled = isGuestLocked;
+      startBtn.title = isGuestLocked ? "호스트만 전투를 시작하거나 초기화할 수 있습니다." : "";
+    }
+
+    const hint = document.getElementById("difficultyHint");
+    if (hint && isGuestLocked && !hint.dataset.guestNotified) {
+      hint.dataset.guestNotified = "1";
+    }
+    if (hint && !isGuestLocked) {
+      delete hint.dataset.guestNotified;
+    }
+
+    // 호스트가 P1 또는 P2 셀렉트를 바꿀 때마다 즉시 상대(게스트)에게도 동기화
+    if (isHost && s1 && !s1.dataset.hostBound) {
+      s1.dataset.hostBound = "1";
+      s1.addEventListener("change", () => {
+        if (myRole !== "host") return;
+        updateDifficultyHint();
+        startBattle(true);
+      });
+    }
+    if (isHost && s2 && !s2.dataset.hostBound) {
+      s2.dataset.hostBound = "1";
+      s2.addEventListener("change", () => {
+        if (myRole !== "host") return;
+        updateDifficultyHint();
+        startBattle(true);
+      });
+    }
+  }
+
+  // 게스트가 방에 들어올 때 내 캐릭터를 P2로 덮어쓰지 않고, 호스트가 정한 P1/P2 구성을 따르도록 보강
+  const _origHandleIncomingPacket = handleIncomingPacket;
+  handleIncomingPacket = function(data) {
+    if (!data || !data.type) return;
+    if (data.type === "CHAT") {
+      receiveChat(data);
+      return;
+    }
+    if (data.type === "GUEST_CHAR") {
+      // 게스트는 호스트가 지정한 P1/P2 캐릭터를 변경할 수 없으므로 무시하고 현재 호스트 전투 상태만 동기화
+      if (myRole === "host" && battle) {
+        pushRoomState();
+      }
+      return;
+    }
+    if (data.type === "STATE" && data.battle) {
+      const b = data.battle;
+      ["p1", "p2"].forEach(side => {
+        if (b[side] && !characters.some(c => c.id === b[side].id)) {
+          characters.push({
+            id: b[side].id,
+            name: b[side].name,
+            source: b[side].source || "호스트 지정 캐릭터",
+            tier: b[side].tier || "B",
+            hp: b[side].hp,
+            mp: b[side].mp,
+            atk: b[side].atk,
+            def: b[side].def !== undefined ? b[side].def : 12,
+            avatar: b[side].avatar,
+            skills: b[side].skills || []
+          });
+        }
+      });
+      saveChars();
+      renderSelectors();
+      const s1 = document.getElementById("selectP1");
+      const s2 = document.getElementById("selectP2");
+      if (s1 && b.p1 && b.p1.id) s1.value = b.p1.id;
+      if (s2 && b.p2 && b.p2.id) s2.value = b.p2.id;
+      updateDifficultyHint();
+    }
+    _origHandleIncomingPacket(data);
+    syncMatchupSelectPermissions();
+  };
+
+  const _origSetupConn = setupConn;
+  setupConn = function(activeConn) {
+    _origSetupConn(activeConn);
+    activeConn.on("open", () => {
+      if (conn !== activeConn) return;
+      if (myRole === "host") {
+        // 호스트가 현재 셀렉트(P1/P2)로 지정한 매치업대로 전투 시작 및 전송
+        startBattle(true);
+      } else if (myRole === "guest") {
+        // 게스트는 캐릭터를 강제 덮어쓰기하지 않고 호스트의 매치업 상태를 요청/대기
+        setNetStatus(`🟢 방 [${roomCode}] 연결 성공! (P2 조작 · 매치업은 호스트가 지정)`, "var(--green)", true);
+      }
+      syncMatchupSelectPermissions();
+    });
+  };
+
+  const _origDisconnectRoom = disconnectRoom;
+  disconnectRoom = function() {
+    _origDisconnectRoom();
+    syncMatchupSelectPermissions();
+  };
+
+  const _origRenderBattleForLock = renderBattle;
+  renderBattle = function() {
+    _origRenderBattleForLock();
+    updateChatStatus();
+    syncMatchupSelectPermissions();
+  };
+
+  // 버튼 클릭 시에도 게스트의 매치업 변경/초기화 시도를 원천 차단
+  const origStartBtn = document.getElementById("btnStartBattle");
+  if (origStartBtn && !origStartBtn.dataset.lockGuard) {
+    origStartBtn.dataset.lockGuard = "1";
+    origStartBtn.addEventListener("click", ev => {
+      if (myRole === "guest") {
+        ev.stopImmediatePropagation();
+        showToast("방에 들어온 상대방(게스트)은 전투 매치업과 시작을 변경할 수 없습니다.");
+      }
+    }, true);
+  }
+  syncMatchupSelectPermissions();
+  renderBattle();
+})();
+
+</script>
+</body>
+</html>
